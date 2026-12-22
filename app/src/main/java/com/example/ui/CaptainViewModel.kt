@@ -14,6 +14,8 @@ import com.example.data.CaptainPresenceException
 import com.example.data.CaptainRepository
 import com.example.data.DailyWalletEntity
 import com.example.data.DailyWalletManager
+import com.example.data.InboxManager
+import com.example.data.InboxMessageEntity
 import com.example.data.LocationEligibilityResult
 import com.example.data.LoginOutcome
 import com.example.data.OrderEntity
@@ -26,6 +28,8 @@ import com.example.data.ShiftEntity
 import com.example.data.ShiftManager
 import com.example.data.ShiftStatus
 import com.example.data.StartupSessionState
+import com.example.data.WalletAnalyticsEngine
+import com.example.data.WalletSummaryUiState
 import com.example.data.location.CaptainLocationTracker
 import com.example.data.location.GpsStatus
 import com.example.data.location.LocationServiceStartResult
@@ -43,6 +47,7 @@ import com.google.firebase.functions.FirebaseFunctionsException
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -55,6 +60,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -103,10 +109,108 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
     }
     private var shiftDocListener: ListenerRegistration? = null
     private var attachedShiftUid: String? = null
+    private var inboxListeners: MutableList<ListenerRegistration> = mutableListOf()
+    private var attachedInboxUid: String? = null
+    internal val activeInboxListenerCount: Int
+        get() = inboxListeners.size
+    private val _attachedInboxSessionUid = MutableStateFlow("")
+    internal val attachedInboxSessionUidState: StateFlow<String> = _attachedInboxSessionUid.asStateFlow()
+    private val _cloudReadInboxIds = MutableStateFlow<Set<String>>(emptySet())
+    private val _isSyncingInbox = MutableStateFlow(false)
+    val isSyncingInbox: StateFlow<Boolean> = _isSyncingInbox.asStateFlow()
+    private val _inboxError = MutableStateFlow<String?>(null)
+    val inboxError: StateFlow<String?> = _inboxError.asStateFlow()
+    private val _lastFailedReadMessageId = MutableStateFlow<String?>(null)
+    val lastFailedReadMessageId: StateFlow<String?> = _lastFailedReadMessageId.asStateFlow()
+    private val _pendingOpenInbox = MutableStateFlow(false)
+    val pendingOpenInbox: StateFlow<Boolean> = _pendingOpenInbox.asStateFlow()
     private var authStateListener: FirebaseAuth.AuthStateListener? = null
 
     val captainState: StateFlow<CaptainEntity?> = repository.captainFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    private val activeInboxOwnerUid: StateFlow<String> = combine(
+        captainState,
+        _attachedInboxSessionUid
+    ) { captain, attachedUid ->
+        attachedUid.takeIf { it.isNotBlank() }
+            ?: captain?.takeIf { it.isLoggedIn }?.uid?.takeIf { it.isNotBlank() }
+            ?: runCatching { auth?.currentUser?.takeIf { it.isEmailVerified }?.uid }.getOrNull().orEmpty()
+    }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val inboxMessages: StateFlow<List<InboxMessageEntity>> = activeInboxOwnerUid
+        .flatMapLatest { uid -> repository.getInboxMessagesFlow(uid) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val unreadInboxCount: StateFlow<Int> = activeInboxOwnerUid
+        .flatMapLatest { uid -> repository.getUnreadInboxCountFlow(uid) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    fun markInboxMessageAsRead(messageId: String) {
+        viewModelScope.launch {
+            val result = repository.markInboxMessageAsRead(messageId)
+            if (result.isSuccess) {
+                if (_lastFailedReadMessageId.value == messageId) {
+                    _lastFailedReadMessageId.value = null
+                }
+                _inboxError.value = null
+            } else {
+                _lastFailedReadMessageId.value = messageId
+                _inboxError.value = "تعذر تحديث حالة قراءة الإشعار على الخادم بسبب الاتصال أو الصلاحيات. يمكنك إعادة المحاولة."
+            }
+        }
+    }
+
+    fun retryLastFailedInboxAction() {
+        val failedReadId = _lastFailedReadMessageId.value
+        if (!failedReadId.isNullOrBlank()) {
+            markInboxMessageAsRead(failedReadId)
+        } else {
+            refreshInbox(forceServer = true)
+        }
+    }
+
+    fun clearInboxError() {
+        _inboxError.value = null
+        _lastFailedReadMessageId.value = null
+    }
+
+    private suspend fun resolveActiveCaptainUid(): String {
+        return runCatching { auth?.currentUser?.uid }.getOrNull()?.takeIf { it.isNotBlank() }
+            ?: _attachedInboxSessionUid.value.takeIf { it.isNotBlank() }
+            ?: runCatching { repository.captainDao.getCaptain()?.takeIf { it.isLoggedIn }?.uid }.getOrNull()?.takeIf { it.isNotBlank() }
+            ?: ""
+    }
+
+    fun consumePendingOpenInbox() {
+        _pendingOpenInbox.value = false
+    }
+
+    fun refreshInbox(forceServer: Boolean = true) {
+        viewModelScope.launch {
+            val activeUid = resolveActiveCaptainUid()
+            if (activeUid.isBlank()) return@launch
+            attachInboxSnapshotListeners(activeUid)
+            if (_isSyncingInbox.value) return@launch
+            _isSyncingInbox.value = true
+            try {
+                val syncResult = repository.syncInboxFromFirestore(activeUid, forceServer = forceServer)
+                if (syncResult.isSuccess) {
+                    if (_lastFailedReadMessageId.value == null) {
+                        _inboxError.value = null
+                    }
+                } else {
+                    _inboxError.value = "تعذر تحميل أحدث الإشعارات من الخادم. يرجى التحقق من الاتصال والمحاولة مرة أخرى."
+                }
+            } finally {
+                _isSyncingInbox.value = false
+            }
+        }
+    }
 
     val gpsStatus: StateFlow<GpsStatus> = CaptainLocationTracker.gpsStatus
     val currentLocation: StateFlow<Location?> = CaptainLocationTracker.currentLocation
@@ -198,14 +302,9 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
     ) { orders, captain ->
         val uid = auth?.currentUser?.uid ?: captain?.uid ?: ""
         val phone = captain?.phoneNumber ?: ""
-        var count = 0
-        var sum = 0.0
-        for (order in orders) {
-            if (order.status == OrderStatus.DELIVERED && DailyWalletManager.isCaptainOwnOrder(order, uid, phone)) {
-                count++
-                sum += order.deliveryFee
-            }
-        }
+        val deduped = WalletAnalyticsEngine.deduplicateDeliveredOrders(orders, uid, phone)
+        val count = deduped.size
+        val sum = deduped.sumOf { if (it.deliveryFee.isFinite() && it.deliveryFee > 0.0) it.deliveryFee else 0.0 }
         maxOf(count, captain?.totalOrdersCount ?: 0) to maxOf(sum, captain?.walletBalance ?: 0.0)
     }
         .distinctUntilChanged()
@@ -221,6 +320,9 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
         .map { it.second }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
+
+    private val _isRefreshingWallet = MutableStateFlow(false)
+    val isRefreshingWallet: StateFlow<Boolean> = _isRefreshingWallet.asStateFlow()
 
     // --- 1:00 PM Daily Wallet Rollover & Archived Order History Date Selection ---
     private val _currentOperationalDayKey = MutableStateFlow(DailyWalletManager.getOperationalDayKey())
@@ -248,6 +350,51 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
 
     val dailyWalletRecords: StateFlow<List<DailyWalletEntity>> = repository.dailyWalletsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /**
+     * Complete Cairo-midnight (12:00 AM Africa/Cairo) Wallet financial summary derived
+     * deterministically from deduplicated Firebase-synced DELIVERED orders and the captain's
+     * independent cumulative wallet balance.
+     */
+    val walletSummary: StateFlow<WalletSummaryUiState> = combine(
+        allOrders,
+        captainState,
+        _todayCalendarDateKey
+    ) { orders, captain, todayKey ->
+        val uid = auth?.currentUser?.uid ?: captain?.uid ?: ""
+        val phone = captain?.phoneNumber ?: ""
+        WalletAnalyticsEngine.computeWalletSummary(
+            allOrders = orders,
+            captainUid = uid,
+            captainPhone = phone,
+            captainWalletBalance = captain?.walletBalance ?: 0.0,
+            captainTotalOrdersCount = captain?.totalOrdersCount ?: 0,
+            todayDateKeyOverride = todayKey
+        )
+    }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), WalletSummaryUiState())
+
+    fun refreshWalletHistory(forceRefresh: Boolean = false) {
+        val latestCairoToday = WalletAnalyticsEngine.getCairoDateKey()
+        if (latestCairoToday != _todayCalendarDateKey.value) {
+            _todayCalendarDateKey.value = latestCairoToday
+        }
+        if (_isRefreshingWallet.value && !forceRefresh) return
+        viewModelScope.launch {
+            _isRefreshingWallet.value = true
+            try {
+                repository.syncCaptainOrdersHistoryFromFirestore(forceRefresh = forceRefresh)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                Log.w("CaptainViewModel", "Wallet history refresh notice: ${e.message}")
+            } finally {
+                _isRefreshingWallet.value = false
+            }
+        }
+    }
 
     val captainHistoryOrders: StateFlow<List<OrderEntity>> = combine(
         allOrders,
@@ -1492,6 +1639,13 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
                 when (val outcome = repository.login(phoneOrEmail, pass)) {
                     is LoginOutcome.Success -> {
                         attachCaptainApprovalListenerForCurrentUser()
+                        val activeUid = resolveActiveCaptainUid()
+                        if (activeUid.isNotBlank()) {
+                            attachShiftSnapshotListeners(activeUid)
+                            viewModelScope.launch(Dispatchers.IO) {
+                                repository.syncInboxFromFirestore(activeUid, forceServer = true)
+                            }
+                        }
                         repository.syncFcmToken()
                         _eventFlow.emit(UiEvent.ShowToast("أهلاً بك يا كابتن! تم تسجيل الدخول بنجاح"))
                         onSuccess()
@@ -1634,6 +1788,13 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
                     val approval = repository.accountApprovalState.value
                     attachCaptainApprovalListenerForCurrentUser()
                     if (approval != null && approval.canEnterApp) {
+                        val activeUid = resolveActiveCaptainUid()
+                        if (activeUid.isNotBlank()) {
+                            attachShiftSnapshotListeners(activeUid)
+                            viewModelScope.launch(Dispatchers.IO) {
+                                repository.syncInboxFromFirestore(activeUid, forceServer = true)
+                            }
+                        }
                         _eventFlow.emit(UiEvent.ShowToast("تم تأكيد البريد بنجاح! مرحباً بك يا كابتن"))
                         onVerified()
                     } else {
@@ -1701,7 +1862,10 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
                 val snapshot = repository.refreshLiveAccountApproval()
                 if (snapshot.canEnterApp) {
                     attachCaptainApprovalListenerForCurrentUser()
-                    auth?.currentUser?.uid?.let { attachShiftSnapshotListeners(it) }
+                    val activeUid = resolveActiveCaptainUid()
+                    if (activeUid.isNotBlank()) {
+                        attachShiftSnapshotListeners(activeUid)
+                    }
                     _approvalFeedback.value = null
                     _currentRoute.value = ScreenRoute.Main.route
                     _eventFlow.emit(UiEvent.ShowToast("تمت الموافقة على حسابك! مرحباً بك في البطل إكسبريس"))
@@ -1754,9 +1918,12 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             val snapshot = repository.refreshLiveAccountApproval()
             if (snapshot.canEnterApp) {
-                if (_currentRoute.value == ScreenRoute.AccountApproval.route) {
+                val activeUid = resolveActiveCaptainUid()
+                if (activeUid.isNotBlank()) {
                     attachCaptainApprovalListenerForCurrentUser()
-                    auth?.currentUser?.uid?.let { attachShiftSnapshotListeners(it) }
+                    attachShiftSnapshotListeners(activeUid)
+                }
+                if (_currentRoute.value == ScreenRoute.AccountApproval.route) {
                     _approvalFeedback.value = null
                     _currentRoute.value = ScreenRoute.Main.route
                     _eventFlow.emit(UiEvent.ShowToast("تمت الموافقة على حسابك! مرحباً بك في البطل إكسبريس"))
@@ -1789,9 +1956,11 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
             isServerConfirmedDoc = !isFromCache
         )
         if (snapshot.canEnterApp) {
+            if (!isFromCache && uid.isNotBlank()) {
+                attachShiftSnapshotListeners(uid)
+            }
             // Never unlock from stale offline cache; require live server-confirmed approval!
             if (!isFromCache && _currentRoute.value == ScreenRoute.AccountApproval.route) {
-                attachShiftSnapshotListeners(uid)
                 _approvalFeedback.value = null
                 _currentRoute.value = ScreenRoute.Main.route
                 _eventFlow.emit(UiEvent.ShowToast("تمت الموافقة على حسابك! مرحباً بك في البطل إكسبريس"))
@@ -1883,7 +2052,11 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
         when (sessionState) {
             is StartupSessionState.Authenticated -> {
                 attachCaptainApprovalListenerForCurrentUser()
-                auth?.currentUser?.uid?.let { attachShiftSnapshotListeners(it) }
+                val activeUid = auth?.currentUser?.uid?.takeIf { it.isNotBlank() }
+                    ?: captainState.value?.takeIf { it.isLoggedIn }?.uid.orEmpty()
+                if (activeUid.isNotBlank()) {
+                    attachShiftSnapshotListeners(activeUid)
+                }
                 _currentRoute.value = ScreenRoute.Main.route
             }
             is StartupSessionState.NeedsEmailVerification -> {
@@ -1926,6 +2099,45 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
         when (navTarget) {
             CaptainNotificationManager.TARGET_SHIFTS -> _pendingNavigateTab.value = 2
             CaptainNotificationManager.TARGET_DASHBOARD -> _pendingNavigateTab.value = 0
+            CaptainNotificationManager.TARGET_INBOX -> {
+                _pendingNavigateTab.value = 4
+                _pendingOpenInbox.value = true
+            }
+        }
+
+        val extras = intent.extras
+        val type = extras?.getString("type").orEmpty().trim().lowercase()
+        val isOperationalIntent = acceptOrderId > 0L ||
+            orderKey.isNotBlank() ||
+            type in setOf("new_order", "order_offer", "shift_start", "shift_end")
+        val hasInboxIntentPayload = !isOperationalIntent && extras != null && (
+            navTarget == CaptainNotificationManager.TARGET_INBOX ||
+                type == com.example.notifications.CaptainFirebaseMessagingService.TYPE_ADMIN_NOTIFICATION ||
+                !extras.getString("google.message_id").isNullOrBlank() ||
+                !extras.getString("notificationId").isNullOrBlank() ||
+                !extras.getString("gcm.notification.title").isNullOrBlank() ||
+                !extras.getString("title").isNullOrBlank()
+            )
+        if (hasInboxIntentPayload) {
+            if (navTarget.isBlank() &&
+                (type == com.example.notifications.CaptainFirebaseMessagingService.TYPE_ADMIN_NOTIFICATION ||
+                    !extras?.getString("google.message_id").isNullOrBlank() ||
+                    !extras?.getString("notificationId").isNullOrBlank())
+            ) {
+                _pendingNavigateTab.value = 4
+                _pendingOpenInbox.value = true
+            }
+            viewModelScope.launch(Dispatchers.IO) {
+                val activeUid = resolveActiveCaptainUid()
+                if (activeUid.isNotBlank()) {
+                    // For `admin_notification`, Firestore `captains/{uid}/inbox/{notificationId}` is the canonical source of truth;
+                    // do not create a duplicate FCM row in Room.
+                    if (type != com.example.notifications.CaptainFirebaseMessagingService.TYPE_ADMIN_NOTIFICATION) {
+                        repository.ingestInboxIntentExtras(activeUid, extras)
+                    }
+                    repository.syncInboxFromFirestore(activeUid, forceServer = false)
+                }
+            }
         }
 
         if (acceptOrderId > 0L || (orderKey.isNotBlank() && intent.hasExtra(CaptainNotificationManager.EXTRA_ACCEPT_ORDER_ID))) {
@@ -1956,6 +2168,9 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
         CaptainLocationTracker.stopService(app)
         detachCaptainApprovalListener()
         detachShiftSnapshotListeners()
+        detachInboxSnapshotListeners()
+        _pendingOpenInbox.value = false
+        _pendingNavigateTab.value = null
         viewModelScope.launch {
             _profileUploadState.value = ImageUploadState.Idle
             _idFrontUploadState.value = ImageUploadState.Idle
@@ -2519,8 +2734,12 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun attachShiftSnapshotListeners(uid: String) {
-        if (attachedShiftUid == uid && shiftDocListener != null) return
+        if (attachedShiftUid == uid && shiftDocListener != null) {
+            attachInboxSnapshotListeners(uid)
+            return
+        }
         detachShiftSnapshotListeners()
+        attachInboxSnapshotListeners(uid)
         val dbFirestore = firestore ?: return
         attachedShiftUid = uid
         Log.i("CaptainViewModel", "[ShiftSnapshotListener] Attaching canonical Firestore listener for UID: $uid (target: captain_schedules/$uid)")
@@ -2553,12 +2772,69 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
         _liveShifts.value = emptyList()
         _hasLiveShiftSnapshot.value = false
         _shiftStatus.value = ShiftStatus.NoSchedule()
+        detachInboxSnapshotListeners()
+    }
+
+    private fun attachInboxSnapshotListeners(uid: String) {
+        val cleanUid = uid.trim()
+        if (cleanUid.isBlank()) return
+        if (attachedInboxUid == cleanUid && inboxListeners.isNotEmpty()) return
+        detachInboxSnapshotListeners()
+
+        _attachedInboxSessionUid.value = cleanUid
+        val dbFirestore = firestore ?: return
+        attachedInboxUid = cleanUid
+        val captainPhone = captainState.value?.phoneNumber.orEmpty()
+
+        // Single canonical snapshot listener strictly on captains/{uid}/inbox
+        val canonicalInboxReg = dbFirestore.collection("captains")
+            .document(cleanUid)
+            .collection("inbox")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.w("CaptainViewModel", "[InboxListener] captains/$cleanUid/inbox error: ${error.message}")
+                    _isSyncingInbox.value = false
+                    _inboxError.value = "تعذر مزامنة الإشعارات لحظياً. تحقق من الاتصال بالإنترنت وأعد المحاولة."
+                    return@addSnapshotListener
+                }
+                if (snapshot == null) return@addSnapshotListener
+                if (_lastFailedReadMessageId.value == null) {
+                    _inboxError.value = null
+                }
+                _isSyncingInbox.value = false
+                val docs = snapshot.documents.mapNotNull { doc ->
+                    doc.data?.let { Triple(doc.id, doc.reference.path, it) }
+                }
+                viewModelScope.launch {
+                    repository.ingestFirestoreInboxDocs(
+                        captainUid = cleanUid,
+                        sourceCollection = "captains_inbox",
+                        docs = docs,
+                        implicitCaptainPrivate = true,
+                        captainPhone = captainPhone,
+                        implicitBroadcast = false
+                    )
+                }
+            }
+        inboxListeners.add(canonicalInboxReg)
+    }
+
+    fun detachInboxSnapshotListeners() {
+        inboxListeners.forEach { reg -> runCatching { reg.remove() } }
+        inboxListeners.clear()
+        attachedInboxUid = null
+        _attachedInboxSessionUid.value = ""
+        _cloudReadInboxIds.value = emptySet()
+        _isSyncingInbox.value = false
+        _inboxError.value = null
+        _lastFailedReadMessageId.value = null
     }
 
     override fun onCleared() {
         super.onCleared()
         detachCaptainApprovalListener()
         detachShiftSnapshotListeners()
+        detachInboxSnapshotListeners()
         repository.releaseOrdersListener(CaptainRepository.ORDERS_LISTENER_CONSUMER_VIEWMODEL)
         authStateListener?.let { listener ->
             runCatching { auth?.removeAuthStateListener(listener) }

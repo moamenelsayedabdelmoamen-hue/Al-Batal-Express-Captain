@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -85,14 +86,8 @@ import com.example.data.OrderHistoryTab
 import com.example.data.OrderStatus
 import com.example.ui.components.OrderCodeBadge
 import com.example.ui.components.StorageAsyncImage
-import com.example.ui.theme.DarkBackground
-import com.example.ui.theme.DarkCardBorder
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
 import com.example.ui.theme.ExpressRed
-import com.example.ui.theme.HeroYellow
 import com.example.ui.theme.StatusOnlineGreen
-import com.example.ui.theme.TextSecondaryDark
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -111,6 +106,7 @@ fun OrdersScreen(
     onSyncHistory: () -> Unit = {},
     @DrawableRes emptyIconRes: Int = R.drawable.ic_nav_clipboard_list
 ) {
+    val cs = MaterialTheme.colorScheme
     var internalDateKey by remember(todayDateKey) { mutableStateOf(selectedDateKey) }
     val effectiveDateKey = if (onSelectDateKey !== {}) {
         OrderHistoryHelper.clampToMaxToday(selectedDateKey, todayDateKey)
@@ -226,15 +222,15 @@ fun OrdersScreen(
                             },
                             modifier = Modifier.testTag("dialog_jump_today_button")
                         ) {
-                            Text("اليوم", color = HeroYellow, fontWeight = FontWeight.Bold)
+                            Text("اليوم", color = cs.secondary, fontWeight = FontWeight.Bold)
                         }
                     }
                     TextButton(onClick = { showCalendarDialog = false }) {
-                        Text("إلغاء", color = Color.Gray)
+                        Text("إلغاء", color = cs.onSurfaceVariant)
                     }
                 }
             },
-            colors = DatePickerDefaults.colors(containerColor = DarkSurface)
+            colors = DatePickerDefaults.colors(containerColor = cs.surface)
         ) {
             DatePicker(state = datePickerState)
         }
@@ -250,7 +246,7 @@ fun OrdersScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(DarkBackground)
+            .background(cs.background)
             .padding(horizontal = 16.dp, vertical = 14.dp)
             .testTag("orders_history_screen")
     ) {
@@ -267,13 +263,13 @@ fun OrdersScreen(
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 21.sp
                     ),
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = cs.onBackground
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = OrderHistoryHelper.formatSelectedDateTitleArabic(effectiveDateKey, todayDateKey),
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = if (isTodaySelected) StatusOnlineGreen else HeroYellow,
+                    color = if (isTodaySelected) StatusOnlineGreen else cs.secondary,
                     modifier = Modifier.testTag("selected_history_date_title")
                 )
             }
@@ -287,8 +283,8 @@ fun OrdersScreen(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(DarkSurface)
-                        .border(1.dp, DarkCardBorder, RoundedCornerShape(12.dp))
+                        .background(cs.surface)
+                        .border(1.dp, cs.outline, RoundedCornerShape(12.dp))
                         .testTag("sync_orders_history_button")
                 ) {
                     if (isSyncing) {
@@ -301,7 +297,7 @@ fun OrdersScreen(
                         Icon(
                             imageVector = Icons.Default.CloudSync,
                             contentDescription = "تحديث سجل الطلبات",
-                            tint = Color.White,
+                            tint = cs.onSurface,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -338,8 +334,8 @@ fun OrdersScreen(
         Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(14.dp),
-            color = DarkSurface,
-            border = BorderStroke(1.dp, if (isTodaySelected) DarkCardBorder else ExpressRed.copy(alpha = 0.55f))
+            color = cs.surface,
+            border = BorderStroke(1.dp, if (isTodaySelected) cs.outline else ExpressRed.copy(alpha = 0.55f))
         ) {
             Row(
                 modifier = Modifier
@@ -363,12 +359,12 @@ fun OrdersScreen(
                         Text(
                             text = if (isTodaySelected) "أرشيف طلبات اليوم المنتهية" else "أرشيف تاريخ سابق ($effectiveDateKey)",
                             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
+                            color = cs.onSurface
                         )
                         Text(
                             text = "يعرض الطلبات المكتملة والملغاة فقط",
                             style = MaterialTheme.typography.labelSmall,
-                            color = TextSecondaryDark,
+                            color = cs.onSurfaceVariant,
                             fontSize = 10.sp
                         )
                     }
@@ -386,8 +382,8 @@ fun OrdersScreen(
                         if (isTodaySelected) StatusOnlineGreen.copy(alpha = 0.35f) else ExpressRed
                     ),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = if (isTodaySelected) StatusOnlineGreen.copy(alpha = 0.10f) else ExpressRed.copy(alpha = 0.16f),
-                        contentColor = if (isTodaySelected) StatusOnlineGreen else Color.White,
+                        containerColor = if (isTodaySelected) StatusOnlineGreen.copy(alpha = 0.10f) else ExpressRed.copy(alpha = 0.14f),
+                        contentColor = if (isTodaySelected) StatusOnlineGreen else ExpressRed,
                         disabledContainerColor = StatusOnlineGreen.copy(alpha = 0.10f),
                         disabledContentColor = StatusOnlineGreen
                     ),
@@ -441,7 +437,7 @@ fun OrdersScreen(
                         Text(
                             text = syncError,
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White,
+                            color = cs.onSurface,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -470,8 +466,8 @@ fun OrdersScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
-                .background(DarkSurface)
-                .border(1.dp, DarkCardBorder, RoundedCornerShape(14.dp))
+                .background(cs.surface)
+                .border(1.dp, cs.outline, RoundedCornerShape(14.dp))
                 .padding(4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
@@ -512,8 +508,8 @@ fun OrdersScreen(
                 .fillMaxWidth()
                 .testTag("history_stats_summary_card"),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = DarkSurface),
-            border = BorderStroke(1.dp, DarkCardBorder)
+            colors = CardDefaults.cardColors(containerColor = cs.surface),
+            border = BorderStroke(1.dp, cs.outline)
         ) {
             Row(
                 modifier = Modifier
@@ -525,7 +521,7 @@ fun OrdersScreen(
                 SummaryStatColumn(
                     label = "إجمالي المنتهية",
                     value = summaryStats.totalFinished.toString(),
-                    valueColor = Color.White,
+                    valueColor = cs.onSurface,
                     valueTestTag = "stat_total_finished_value",
                     modifier = Modifier.weight(1f)
                 )
@@ -533,7 +529,7 @@ fun OrdersScreen(
                     modifier = Modifier
                         .width(1.dp)
                         .height(34.dp)
-                        .background(DarkCardBorder)
+                        .background(cs.outline)
                 )
                 SummaryStatColumn(
                     label = "الطلبات المكتملة",
@@ -546,7 +542,7 @@ fun OrdersScreen(
                     modifier = Modifier
                         .width(1.dp)
                         .height(34.dp)
-                        .background(DarkCardBorder)
+                        .background(cs.outline)
                 )
                 SummaryStatColumn(
                     label = "الطلبات الملغاة",
@@ -567,8 +563,8 @@ fun OrdersScreen(
                     .fillMaxWidth()
                     .weight(1f)
                     .clip(RoundedCornerShape(20.dp))
-                    .background(DarkSurface)
-                    .border(1.dp, DarkCardBorder, RoundedCornerShape(20.dp))
+                    .background(cs.surface)
+                    .border(1.dp, cs.outline, RoundedCornerShape(20.dp))
                     .padding(24.dp)
                     .testTag("orders_empty_state"),
                 contentAlignment = Alignment.Center
@@ -592,7 +588,7 @@ fun OrdersScreen(
                     Text(
                         text = "لا توجد طلبات منتهية في هذا اليوم",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White,
+                        color = cs.onSurface,
                         textAlign = TextAlign.Center
                     )
                     Spacer(modifier = Modifier.height(6.dp))
@@ -603,7 +599,7 @@ fun OrdersScreen(
                             "يمكنك اختيار تاريخ آخر من التقويم أو الضغط على العودة لليوم"
                         },
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondaryDark,
+                        color = cs.onSurfaceVariant,
                         textAlign = TextAlign.Center
                     )
                 }
@@ -637,6 +633,7 @@ private fun HistoryFilterTabButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val cs = MaterialTheme.colorScheme
     Surface(
         modifier = modifier
             .height(44.dp)
@@ -658,7 +655,7 @@ private fun HistoryFilterTabButton(
                 style = MaterialTheme.typography.labelLarge.copy(
                     fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Medium
                 ),
-                color = if (selected) Color.White else Color.Gray,
+                color = if (selected) Color.White else cs.onSurfaceVariant,
                 maxLines = 1
             )
             Spacer(modifier = Modifier.width(6.dp))
@@ -666,14 +663,14 @@ private fun HistoryFilterTabButton(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .background(
-                        if (selected) Color.Black.copy(alpha = 0.25f) else DarkSurfaceVariant
+                        if (selected) Color.Black.copy(alpha = 0.25f) else cs.surfaceVariant
                     )
                     .padding(horizontal = 6.dp, vertical = 2.dp)
             ) {
                 Text(
                     text = count.toString(),
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = if (selected) Color.White else Color.LightGray,
+                    color = if (selected) Color.White else cs.onSurface,
                     fontSize = 11.sp
                 )
             }
@@ -706,7 +703,7 @@ private fun SummaryStatColumn(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = TextSecondaryDark,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 11.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -734,13 +731,14 @@ private fun ArchivedOrderHistoryCard(
     val hasCustomerInfo = (order.customerName.isNotBlank() && order.customerName != "عميل البطل") ||
         (order.customerPhone.isNotBlank() && order.customerPhone != "01000000000")
 
+    val cs = MaterialTheme.colorScheme
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpenDetails)
             .testTag("history_order_card_${order.id}"),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkSurface),
+        colors = CardDefaults.cardColors(containerColor = cs.surface),
         border = BorderStroke(1.dp, statusColor.copy(alpha = 0.28f))
     ) {
         Column(
@@ -767,7 +765,7 @@ private fun ArchivedOrderHistoryCard(
                     Text(
                         text = order.storeName,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White,
+                        color = cs.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -811,7 +809,7 @@ private fun ArchivedOrderHistoryCard(
             }
 
             Spacer(modifier = Modifier.height(10.dp))
-            HorizontalDivider(color = DarkCardBorder.copy(alpha = 0.6f))
+            HorizontalDivider(color = cs.outline.copy(alpha = 0.6f))
             Spacer(modifier = Modifier.height(10.dp))
 
             // Finish Timestamp + Actual Captain Fee (for Completed Orders)
@@ -827,14 +825,14 @@ private fun ArchivedOrderHistoryCard(
                     Icon(
                         imageVector = Icons.Default.AccessTime,
                         contentDescription = null,
-                        tint = TextSecondaryDark,
+                        tint = cs.onSurfaceVariant,
                         modifier = Modifier.size(15.dp)
                     )
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
                         text = "$finishTimeLabel: $formattedFinishTime",
                         style = MaterialTheme.typography.bodySmall,
-                        color = TextSecondaryDark,
+                        color = cs.onSurfaceVariant,
                         fontSize = 11.sp
                     )
                 }
@@ -872,7 +870,7 @@ private fun ArchivedOrderHistoryCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(DarkSurfaceVariant.copy(alpha = 0.65f))
+                        .background(cs.surfaceVariant.copy(alpha = 0.65f))
                         .padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
@@ -881,7 +879,7 @@ private fun ArchivedOrderHistoryCard(
                             Icon(
                                 imageVector = Icons.Default.Person,
                                 contentDescription = null,
-                                tint = HeroYellow,
+                                tint = cs.secondary,
                                 modifier = Modifier.size(15.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
@@ -893,7 +891,7 @@ private fun ArchivedOrderHistoryCard(
                             Text(
                                 text = "${order.customerName}$phoneSuffix",
                                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                                color = Color.White,
+                                color = cs.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -911,7 +909,7 @@ private fun ArchivedOrderHistoryCard(
                             Text(
                                 text = order.deliveryAddress,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.LightGray,
+                                color = cs.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -942,7 +940,7 @@ private fun ArchivedOrderHistoryCard(
                     Text(
                         text = "سبب الإلغاء: $cancelReason",
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                        color = Color.White
+                        color = cs.onSurface
                     )
                 }
             }
@@ -957,10 +955,10 @@ private fun ArchivedOrderHistoryCard(
                     .height(44.dp)
                     .testTag("view_order_details_button_${order.id}"),
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, DarkCardBorder),
+                border = BorderStroke(1.dp, cs.outline),
                 colors = ButtonDefaults.outlinedButtonColors(
-                    containerColor = DarkSurfaceVariant.copy(alpha = 0.45f),
-                    contentColor = Color.White
+                    containerColor = cs.surfaceVariant.copy(alpha = 0.45f),
+                    contentColor = cs.onSurface
                 )
             ) {
                 Icon(
@@ -1013,7 +1011,7 @@ private fun MerchantLogoAvatar(
             modifier = Modifier
                 .size(46.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .border(1.dp, DarkCardBorder, RoundedCornerShape(12.dp)),
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(12.dp)),
             fallback = fallbackBox
         )
     }
@@ -1025,6 +1023,7 @@ private fun ArchivedOrderDetailsBottomSheet(
     order: OrderEntity,
     onDismiss: () -> Unit
 ) {
+    val cs = MaterialTheme.colorScheme
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scrollState = rememberScrollState()
     val isDelivered = order.status == OrderStatus.DELIVERED
@@ -1036,13 +1035,14 @@ private fun ArchivedOrderDetailsBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = DarkSurface,
-        contentColor = Color.White,
+        containerColor = cs.surface,
+        contentColor = cs.onSurface,
         modifier = Modifier.testTag("archived_order_details_sheet")
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
@@ -1062,12 +1062,12 @@ private fun ArchivedOrderDetailsBottomSheet(
                         Text(
                             text = "تفاصيل الطلب",
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                            color = Color.White
+                            color = cs.onSurface
                         )
                         Text(
                             text = order.storeName,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = HeroYellow
+                            color = cs.secondary
                         )
                     }
                 }
@@ -1100,7 +1100,7 @@ private fun ArchivedOrderDetailsBottomSheet(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant)
+                colors = CardDefaults.cardColors(containerColor = cs.surfaceVariant)
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
@@ -1109,7 +1109,7 @@ private fun ArchivedOrderDetailsBottomSheet(
                     DetailRowItem(
                         label = if (isDelivered) "وقت وتاريخ الإكمال" else "وقت وتاريخ الإلغاء",
                         value = finishTime,
-                        valueColor = Color.White
+                        valueColor = cs.onSurface
                     )
                     if (isDelivered) {
                         DetailRowItem(
@@ -1122,13 +1122,13 @@ private fun ArchivedOrderDetailsBottomSheet(
                         DetailRowItem(
                             label = "إجمالي قيمة الطلب",
                             value = "${order.orderTotalAmount.toInt()} ج.م",
-                            valueColor = HeroYellow
+                            valueColor = cs.secondary
                         )
                     }
                     DetailRowItem(
                         label = "المسافة التقريبية",
                         value = "${order.distanceKm} كم",
-                        valueColor = Color.LightGray
+                        valueColor = cs.onSurfaceVariant
                     )
                 }
             }
@@ -1151,7 +1151,7 @@ private fun ArchivedOrderDetailsBottomSheet(
                         Text(
                             text = cancelReason,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White
+                            color = cs.onSurface
                         )
                     }
                 }
@@ -1163,7 +1163,7 @@ private fun ArchivedOrderDetailsBottomSheet(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(14.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant)
+                colors = CardDefaults.cardColors(containerColor = cs.surfaceVariant)
             ) {
                 Column(
                     modifier = Modifier.padding(14.dp),
@@ -1171,19 +1171,19 @@ private fun ArchivedOrderDetailsBottomSheet(
                 ) {
                     DetailIconBlock(
                         icon = Icons.Default.Storefront,
-                        iconTint = HeroYellow,
+                        iconTint = cs.secondary,
                         title = "التاجر وعنوان الاستلام",
                         subtitle = "${order.storeName} • ${order.pickupAddress}"
                     )
                     if (order.storePhone.isNotBlank()) {
                         DetailIconBlock(
                             icon = Icons.Default.Phone,
-                            iconTint = HeroYellow,
+                            iconTint = cs.secondary,
                             title = "هاتف التاجر",
                             subtitle = order.storePhone
                         )
                     }
-                    HorizontalDivider(color = DarkCardBorder)
+                    HorizontalDivider(color = cs.outline)
                     DetailIconBlock(
                         icon = Icons.Default.Person,
                         iconTint = StatusOnlineGreen,
@@ -1197,10 +1197,10 @@ private fun ArchivedOrderDetailsBottomSheet(
                         subtitle = order.deliveryAddress
                     )
                     if (order.itemsSummary.isNotBlank()) {
-                        HorizontalDivider(color = DarkCardBorder)
+                        HorizontalDivider(color = cs.outline)
                         DetailIconBlock(
                             icon = Icons.Default.ShoppingBag,
-                            iconTint = Color.LightGray,
+                            iconTint = cs.onSurfaceVariant,
                             title = "ملخص الأصناف (${order.itemsCount})",
                             subtitle = order.itemsSummary
                         )
@@ -1208,7 +1208,7 @@ private fun ArchivedOrderDetailsBottomSheet(
                     if (order.notes.isNotBlank()) {
                         DetailIconBlock(
                             icon = Icons.Default.Info,
-                            iconTint = HeroYellow,
+                            iconTint = cs.secondary,
                             title = "ملاحظات الطلب",
                             subtitle = order.notes
                         )
@@ -1221,7 +1221,7 @@ private fun ArchivedOrderDetailsBottomSheet(
                 Text(
                     text = "صورة إيصال الطلب المرفقة",
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White
+                    color = cs.onSurface
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 StorageAsyncImage(
@@ -1232,7 +1232,7 @@ private fun ArchivedOrderDetailsBottomSheet(
                         .fillMaxWidth()
                         .height(180.dp)
                         .clip(RoundedCornerShape(14.dp))
-                        .border(1.dp, DarkCardBorder, RoundedCornerShape(14.dp))
+                        .border(1.dp, cs.outline, RoundedCornerShape(14.dp))
                 )
             }
 
@@ -1267,7 +1267,7 @@ private fun DetailRowItem(
         Text(
             text = label,
             style = MaterialTheme.typography.bodySmall,
-            color = TextSecondaryDark
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
             text = value,
@@ -1284,6 +1284,7 @@ private fun DetailIconBlock(
     title: String,
     subtitle: String
 ) {
+    val cs = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.Top) {
         Icon(
             imageVector = icon,
@@ -1298,12 +1299,12 @@ private fun DetailIconBlock(
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelSmall,
-                color = TextSecondaryDark
+                color = cs.onSurfaceVariant
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = Color.White
+                color = cs.onSurface
             )
         }
     }

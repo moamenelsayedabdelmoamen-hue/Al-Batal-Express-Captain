@@ -9,14 +9,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -34,6 +35,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -56,11 +58,7 @@ import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.data.CaptainAccountStatus
 import com.example.data.CaptainApprovalSnapshot
-import com.example.ui.theme.DarkBackground
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
 import com.example.ui.theme.ExpressRed
-import com.example.ui.theme.HeroYellow
 import com.example.ui.theme.HeroYellowDark
 
 @Composable
@@ -71,6 +69,7 @@ fun AccountApprovalScreen(
     onRefreshStatus: () -> Unit,
     onLogout: () -> Unit
 ) {
+    val cs = MaterialTheme.colorScheme
     val snapshot = approval ?: CaptainApprovalSnapshot(
         status = CaptainAccountStatus.PENDING,
         isApproved = false
@@ -114,7 +113,7 @@ fun AccountApprovalScreen(
             badgeLabel = stringResource(R.string.approval_badge_blocked)
         }
         else -> {
-            accentColor = HeroYellow
+            accentColor = cs.secondary
             statusIcon = Icons.Filled.Info
             titleText = stringResource(R.string.approval_pending_title)
             bodyText = stringResource(R.string.approval_pending_body)
@@ -126,7 +125,8 @@ fun AccountApprovalScreen(
         modifier = Modifier
             .fillMaxSize()
             .testTag("account_approval_screen"),
-        containerColor = DarkBackground
+        containerColor = cs.background,
+        contentWindowInsets = WindowInsets.safeDrawing
     ) { innerPadding ->
         Box(
             modifier = Modifier
@@ -134,15 +134,14 @@ fun AccountApprovalScreen(
                 .background(
                     Brush.verticalGradient(
                         colors = listOf(
-                            DarkBackground,
-                            DarkSurface,
-                            DarkBackground
+                            cs.background,
+                            cs.surface,
+                            cs.background
                         )
                     )
                 )
                 .padding(innerPadding)
-                .statusBarsPadding()
-                .navigationBarsPadding(),
+                .consumeWindowInsets(innerPadding),
             contentAlignment = Alignment.Center
         ) {
             Column(
@@ -156,14 +155,14 @@ fun AccountApprovalScreen(
                 // El-Batal Express Brand Logo
                 Surface(
                     shape = CircleShape,
-                    color = DarkSurfaceVariant,
-                    border = BorderStroke(1.5.dp, HeroYellow.copy(alpha = 0.55f)),
+                    color = cs.surfaceVariant,
+                    border = BorderStroke(1.5.dp, cs.secondary.copy(alpha = 0.55f)),
                     modifier = Modifier.size(88.dp)
                 ) {
                     Image(
-                        painter = painterResource(id = R.drawable.el_batal_logo_1784764128367),
+                        painter = painterResource(id = R.drawable.ic_launcher_logo),
                         contentDescription = stringResource(R.string.approval_logo_desc),
-                        contentScale = ContentScale.Crop,
+                        contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .fillMaxSize()
                             .clip(CircleShape)
@@ -174,7 +173,7 @@ fun AccountApprovalScreen(
 
                 Text(
                     text = stringResource(R.string.app_name),
-                    color = HeroYellow,
+                    color = cs.secondary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -185,7 +184,7 @@ fun AccountApprovalScreen(
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(24.dp),
-                    color = DarkSurface,
+                    color = cs.surface,
                     border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f))
                 ) {
                     Column(
@@ -232,7 +231,7 @@ fun AccountApprovalScreen(
 
                         Text(
                             text = titleText,
-                            color = Color.White,
+                            color = cs.onSurface,
                             fontSize = 22.sp,
                             fontWeight = FontWeight.ExtraBold,
                             textAlign = TextAlign.Center,
@@ -243,7 +242,7 @@ fun AccountApprovalScreen(
 
                         Text(
                             text = bodyText,
-                            color = Color(0xFFD0D0DC),
+                            color = cs.onSurfaceVariant,
                             fontSize = 15.sp,
                             lineHeight = 24.sp,
                             textAlign = TextAlign.Center,
@@ -273,7 +272,7 @@ fun AccountApprovalScreen(
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
                                         text = snapshot.rejectionReason,
-                                        color = Color.White,
+                                        color = cs.onSurface,
                                         fontSize = 14.sp,
                                         lineHeight = 20.sp,
                                         textAlign = TextAlign.Center
@@ -287,7 +286,7 @@ fun AccountApprovalScreen(
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(14.dp),
-                                color = DarkSurfaceVariant
+                                color = cs.surfaceVariant
                             ) {
                                 Column(
                                     modifier = Modifier
@@ -299,7 +298,7 @@ fun AccountApprovalScreen(
                                     if (snapshot.captainName.isNotBlank()) {
                                         Text(
                                             text = snapshot.captainName,
-                                            color = Color.White,
+                                            color = cs.onSurface,
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.Bold
                                         )
@@ -307,7 +306,7 @@ fun AccountApprovalScreen(
                                     if (snapshot.email.isNotBlank()) {
                                         Text(
                                             text = snapshot.email,
-                                            color = Color(0xFFA0A0B2),
+                                            color = cs.onSurfaceVariant,
                                             fontSize = 12.sp
                                         )
                                     }
@@ -319,7 +318,7 @@ fun AccountApprovalScreen(
                             Spacer(modifier = Modifier.height(14.dp))
                             Text(
                                 text = stringResource(R.string.approval_auto_refresh_hint),
-                                color = HeroYellow.copy(alpha = 0.85f),
+                                color = cs.secondary.copy(alpha = 0.85f),
                                 fontSize = 12.sp,
                                 textAlign = TextAlign.Center
                             )
@@ -329,7 +328,7 @@ fun AccountApprovalScreen(
                             Spacer(modifier = Modifier.height(12.dp))
                             Text(
                                 text = statusFeedback,
-                                color = HeroYellow,
+                                color = cs.secondary,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
                                 textAlign = TextAlign.Center,
@@ -394,10 +393,10 @@ fun AccountApprovalScreen(
                 OutlinedButton(
                     onClick = onLogout,
                     enabled = !isRefreshing,
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
+                    border = BorderStroke(1.dp, cs.outline),
                     shape = RoundedCornerShape(16.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = Color.White
+                        contentColor = cs.onSurface
                     ),
                     modifier = Modifier
                         .fillMaxWidth()

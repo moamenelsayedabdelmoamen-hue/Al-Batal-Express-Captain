@@ -1,0 +1,125 @@
+{
+  "project_info": {
+    "project_number": "877386066216",
+    "firebase_url": "https://el-batal-express-956ae-default-rtdb.firebaseio.com",
+    "project_id": "el-batal-express-956ae",
+    "storage_bucket": "el-batal-express-956ae.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:877386066216:android:01844b9299be13f1cd081d",
+        "android_client_info": {
+          "package_name": "com.aistudio.elbatal.xydbca"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "877386066216-3oeq5tq0npp4qc0ksp834c3qev09tq06.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.elbatal.xydbca",
+            "certificate_hash": "208f46d9928c9813ad188197af1bf60a3253c59d"
+          }
+        },
+        {
+          "client_id": "877386066216-9m4f5n6cl0psgpf88621hu5q2hp9agsj.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.elbatal.xydbca",
+            "certificate_hash": "dbbe785f74628c2a6fa124fbbd64f747c9b8ca9d"
+          }
+        },
+        {
+          "client_id": "877386066216-drled79jbcf184rfcicptrk8sbpica5u.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.elbatal.xydbca",
+            "certificate_hash": "d3458b9bf414139fd410e69aac78a9ed41ead0cf"
+          }
+        },
+        {
+          "client_id": "877386066216-r4niaddrqgtnr9cd6ks7ehdasp9s7l2n.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.elbatal.xydbca",
+            "certificate_hash": "1f8d20de1a4003311385be82a12615e40ca433c6"
+          }
+        },
+        {
+          "client_id": "877386066216-mlv22u7ci3jjmu4i3iqntrqb4p4gs6b4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCD3FF471HNRJVvYhe4GvgaCXc0quNIr2I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "877386066216-mlv22u7ci3jjmu4i3iqntrqb4p4gs6b4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:877386066216:android:30ae5687aa2743ffcd081d",
+        "android_client_info": {
+          "package_name": "com.aistudio.elbatalexpresscaptain.captain"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "877386066216-7sbj5g18nvc0levid5nq3034t1mc3s7g.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.elbatalexpresscaptain.captain",
+            "certificate_hash": "2998fbf1ac26f58fff2f58cdc1a4c2dc3f07a109"
+          }
+        },
+        {
+          "client_id": "877386066216-g1tsu7m6upl4lhkbljgsspkj7ma44qjf.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.elbatalexpresscaptain.captain",
+            "certificate_hash": "ba3b464bbb0a6302feb68a384c52f62f2f39e2c0"
+          }
+        },
+        {
+          "client_id": "877386066216-teoiin08tuumihc400nrbujdkhu3slmt.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.elbatalexpresscaptain.captain",
+            "certificate_hash": "1a46eb51aa4fae28486477cac7b40eaf4b09d347"
+          }
+        },
+        {
+          "client_id": "877386066216-mlv22u7ci3jjmu4i3iqntrqb4p4gs6b4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCD3FF471HNRJVvYhe4GvgaCXc0quNIr2I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "877386066216-mlv22u7ci3jjmu4i3iqntrqb4p4gs6b4.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

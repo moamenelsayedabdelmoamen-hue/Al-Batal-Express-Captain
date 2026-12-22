@@ -241,6 +241,14 @@ private val _HourglassTop by lazy {
 }
 val Icons.Filled.HourglassTop: ImageVector get() = _HourglassTop
 
+private val _Inbox by lazy {
+    captainIcon(
+        "Inbox",
+        "M19 3H4.99c-1.11 0-1.98.89-1.98 2L3 19c0 1.1.88 2 1.99 2H19c1.1 0 2-.9 2-2V5c0-1.11-.9-2-2-2zm0 12h-4c0 1.66-1.35 3-3 3s-3-1.34-3-3H4.99V5H19v10z"
+    )
+}
+val Icons.Filled.Inbox: ImageVector get() = _Inbox
+
 private val _Link by lazy {
     captainIcon(
         "Link",
@@ -280,6 +288,14 @@ private val _MarkEmailRead by lazy {
     )
 }
 val Icons.Filled.MarkEmailRead: ImageVector get() = _MarkEmailRead
+
+private val _MarkEmailUnread by lazy {
+    captainIcon(
+        "MarkEmailUnread",
+        "M22 8.98V18c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2h10.1c-.06.32-.1.66-.1 1 0 1.48.65 2.79 1.67 3.71L12 11 4 6v2l8 5 5.3-3.32c.54.2 1.1.32 1.7.32 1.13 0 2.16-.39 3-1.02zM16 5c0 1.66 1.34 3 3 3s3-1.34 3-3-1.34-3-3-3-3 1.34-3 3z"
+    )
+}
+val Icons.Filled.MarkEmailUnread: ImageVector get() = _MarkEmailUnread
 
 private val _NearMe by lazy {
     captainIcon(

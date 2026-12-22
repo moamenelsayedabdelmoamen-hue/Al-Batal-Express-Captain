@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,9 +47,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.ShiftEntity
 import com.example.data.ShiftManager
-import com.example.ui.theme.DarkBackground
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
 import com.example.ui.theme.ExpressRed
 import com.example.ui.theme.HeroYellow
 import com.example.ui.theme.StatusOnlineGreen
@@ -86,15 +84,17 @@ fun WeeklyScheduleBottomSheet(
     val workingDaysCount = shifts.count { !it.isDayOff }
     val daysOffCount = shifts.count { it.isDayOff }
 
+    val cs = MaterialTheme.colorScheme
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = DarkSurface,
+        containerColor = cs.surface,
         dragHandle = null
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(20.dp)
                 .verticalScroll(scrollState)
                 .testTag("weekly_schedule_sheet")
@@ -110,13 +110,13 @@ fun WeeklyScheduleBottomSheet(
                         modifier = Modifier
                             .size(42.dp)
                             .clip(CircleShape)
-                            .background(HeroYellow.copy(alpha = 0.2f)),
+                            .background(cs.secondary.copy(alpha = 0.2f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.CalendarMonth,
                             contentDescription = null,
-                            tint = HeroYellow,
+                            tint = cs.secondary,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -127,12 +127,12 @@ fun WeeklyScheduleBottomSheet(
                         Text(
                             text = "جدول شفتات الأسبوع",
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
+                            color = cs.onSurface
                         )
                         Text(
                             text = "لوحة تحكم إدارة البطل إكسبريس (Africa/Cairo)",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray
+                            color = cs.onSurfaceVariant
                         )
                     }
                 }
@@ -141,7 +141,7 @@ fun WeeklyScheduleBottomSheet(
                     Icon(
                         imageVector = Icons.Default.Close,
                         contentDescription = "إغلاق",
-                        tint = Color.LightGray
+                        tint = cs.onSurfaceVariant
                     )
                 }
             }
@@ -152,7 +152,7 @@ fun WeeklyScheduleBottomSheet(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant)
+                colors = CardDefaults.cardColors(containerColor = cs.surfaceVariant)
             ) {
                 Row(
                     modifier = Modifier.padding(12.dp),
@@ -161,14 +161,14 @@ fun WeeklyScheduleBottomSheet(
                     Icon(
                         imageVector = Icons.Default.Lock,
                         contentDescription = null,
-                        tint = HeroYellow,
+                        tint = cs.secondary,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "جدول العمل معتمد ومحدد من قبل الإدارة فقط، ولا يمكن تعديله بواسطة الكابتن.",
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                        color = Color.LightGray
+                        color = cs.onSurfaceVariant
                     )
                 }
             }
@@ -184,12 +184,12 @@ fun WeeklyScheduleBottomSheet(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(DarkBackground)
+                        .background(cs.background)
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                 ) {
                     Column {
-                        Text("إجمالي الساعات", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                        Text(if (totalHours % 1.0 == 0.0) "${totalHours.toInt()} ساعة" else String.format(Locale.getDefault(), "%.1f ساعة", totalHours), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = HeroYellow)
+                        Text("إجمالي الساعات", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                        Text(if (totalHours % 1.0 == 0.0) "${totalHours.toInt()} ساعة" else String.format(Locale.getDefault(), "%.1f ساعة", totalHours), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = cs.secondary)
                     }
                 }
 
@@ -197,11 +197,11 @@ fun WeeklyScheduleBottomSheet(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(DarkBackground)
+                        .background(cs.background)
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                 ) {
                     Column {
-                        Text("أيام العمل", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                        Text("أيام العمل", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                         Text("$workingDaysCount أيام", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = StatusOnlineGreen)
                     }
                 }
@@ -210,11 +210,11 @@ fun WeeklyScheduleBottomSheet(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(DarkBackground)
+                        .background(cs.background)
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                 ) {
                     Column {
-                        Text("أيام الإجازة", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                        Text("أيام الإجازة", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                         Text("$daysOffCount يوم", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = ExpressRed)
                     }
                 }
@@ -225,7 +225,7 @@ fun WeeklyScheduleBottomSheet(
             Text(
                 text = "مواعيد الشفتات حسب الأيام:",
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = Color.White
+                color = cs.onSurface
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -236,9 +236,9 @@ fun WeeklyScheduleBottomSheet(
                 val isDayOff = shift?.isDayOff ?: (dayCode == Calendar.FRIDAY)
 
                 val cardBorder = if (isToday) {
-                    BorderStrokeModifier(1.5.dp, HeroYellow)
+                    BorderStrokeModifier(1.5.dp, cs.secondary)
                 } else {
-                    BorderStrokeModifier(1.dp, Color.White.copy(alpha = 0.05f))
+                    BorderStrokeModifier(1.dp, cs.outline)
                 }
 
                 Card(
@@ -248,7 +248,7 @@ fun WeeklyScheduleBottomSheet(
                         .then(cardBorder),
                     shape = RoundedCornerShape(14.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (isToday) DarkSurfaceVariant.copy(alpha = 0.9f) else DarkBackground
+                        containerColor = if (isToday) cs.surfaceVariant.copy(alpha = 0.9f) else cs.background
                     )
                 ) {
                     Row(
@@ -263,7 +263,7 @@ fun WeeklyScheduleBottomSheet(
                             Text(
                                 text = dayArabic,
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = if (isToday) HeroYellow else Color.White
+                                color = if (isToday) cs.secondary else cs.onSurface
                             )
 
                             if (isToday) {
@@ -291,13 +291,13 @@ fun WeeklyScheduleBottomSheet(
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp))
-                                    .background(Color.Gray.copy(alpha = 0.2f))
+                                    .background(cs.surfaceVariant)
                                     .padding(horizontal = 10.dp, vertical = 4.dp)
                             ) {
                                 Text(
                                     text = "غير محدد",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color.LightGray
+                                    color = cs.onSurfaceVariant
                                 )
                             }
                         } else if (isDayOff) {
@@ -337,14 +337,14 @@ fun WeeklyScheduleBottomSheet(
                                     Text(
                                         text = "${shift.startTime} إلى ${shift.endTime}  (${ShiftManager.formatTimeArabic(shift.startTime)} - ${ShiftManager.formatTimeArabic(shift.endTime)})",
                                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = Color.White
+                                        color = cs.onSurface
                                     )
                                 }
                                 val shiftDur = ShiftManager.calculateShiftDurationHours(shift)
                                 Text(
                                     text = ShiftManager.formatShiftDurationArabic(shiftDur),
                                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                                    color = Color.Gray
+                                    color = cs.onSurfaceVariant
                                 )
                             }
                         }

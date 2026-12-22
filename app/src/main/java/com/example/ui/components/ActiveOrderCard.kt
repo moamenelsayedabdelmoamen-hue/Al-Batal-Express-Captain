@@ -70,8 +70,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.data.OrderEntity
 import com.example.data.OrderStatus
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
 import com.example.ui.theme.ExpressRed
 import com.example.ui.theme.HeroYellow
 import com.example.ui.theme.StatusOnlineGreen
@@ -102,12 +100,13 @@ fun ActiveOrderCard(
         else -> "الطلب قيد التنفيذ"
     }
 
+    val cs = MaterialTheme.colorScheme
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .border(2.dp, ExpressRed, RoundedCornerShape(22.dp)),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkSurface)
+        colors = CardDefaults.cardColors(containerColor = cs.surface)
     ) {
         Column(
             modifier = Modifier
@@ -134,7 +133,7 @@ fun ActiveOrderCard(
                     Text(
                         text = "طلب نشط",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White,
+                        color = cs.onSurface,
                         maxLines = 1
                     )
                 }
@@ -147,7 +146,7 @@ fun ActiveOrderCard(
                         fontWeight = FontWeight.Black,
                         fontSize = 20.sp
                     ),
-                    color = HeroYellow,
+                    color = cs.secondary,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -169,7 +168,7 @@ fun ActiveOrderCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(DarkSurfaceVariant, RoundedCornerShape(12.dp))
+                    .background(cs.surfaceVariant, RoundedCornerShape(12.dp))
                     .padding(8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
@@ -201,7 +200,7 @@ fun ActiveOrderCard(
                     containerColor = when (order.status) {
                         OrderStatus.MERCHANT_REJECTED -> ExpressRed.copy(alpha = 0.2f)
                         OrderStatus.EN_ROUTE, OrderStatus.DELIVERED -> StatusOnlineGreen.copy(alpha = 0.2f)
-                        else -> HeroYellow.copy(alpha = 0.15f)
+                        else -> cs.secondary.copy(alpha = 0.15f)
                     }
                 ),
                 shape = RoundedCornerShape(12.dp)
@@ -223,7 +222,7 @@ fun ActiveOrderCard(
                         tint = when (order.status) {
                             OrderStatus.MERCHANT_REJECTED -> ExpressRed
                             OrderStatus.EN_ROUTE, OrderStatus.DELIVERED -> StatusOnlineGreen
-                            else -> HeroYellow
+                            else -> cs.secondary
                         },
                         modifier = Modifier.size(22.dp)
                     )
@@ -231,7 +230,7 @@ fun ActiveOrderCard(
                     Text(
                         text = statusTitle,
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
+                        color = cs.onSurface
                     )
                 }
             }
@@ -241,7 +240,7 @@ fun ActiveOrderCard(
             // Merchant / Location Details Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant),
+                colors = CardDefaults.cardColors(containerColor = cs.surfaceVariant),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(
@@ -259,14 +258,14 @@ fun ActiveOrderCard(
                             Icon(
                                 imageVector = Icons.Default.Storefront,
                                 contentDescription = null,
-                                tint = HeroYellow,
+                                tint = cs.secondary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "التاجر: ${order.storeName}",
                                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
+                                color = cs.onSurface
                             )
                         }
 
@@ -286,7 +285,7 @@ fun ActiveOrderCard(
                     Text(
                         text = "العنوان: ${order.pickupAddress.ifBlank { "مقر التاجر" }}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.LightGray
+                        color = cs.onSurfaceVariant
                     )
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -308,7 +307,7 @@ fun ActiveOrderCard(
                             Text(
                                 text = "العميل: ${order.customerName}",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
+                                color = cs.onSurface
                             )
                         }
 
@@ -328,7 +327,7 @@ fun ActiveOrderCard(
                     Text(
                         text = "عنوان التسليم: ${order.deliveryAddress}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.LightGray
+                        color = cs.onSurfaceVariant
                     )
                 }
             }
@@ -354,11 +353,11 @@ fun ActiveOrderCard(
                                 .height(50.dp)
                                 .testTag("merchant_directions_button"),
                             shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, HeroYellow)
+                            border = BorderStroke(1.dp, cs.secondary)
                         ) {
-                            Icon(Icons.Default.Directions, contentDescription = null, tint = HeroYellow)
+                            Icon(Icons.Default.Directions, contentDescription = null, tint = cs.secondary)
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("الاتجاهات", color = HeroYellow)
+                            Text("الاتجاهات", color = cs.secondary)
                         }
 
                         // Button: "تم الوصول إلى التاجر"
@@ -425,7 +424,7 @@ fun ActiveOrderCard(
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant),
+                            colors = CardDefaults.cardColors(containerColor = cs.surfaceVariant),
                             shape = RoundedCornerShape(12.dp)
                         ) {
                             Column(
@@ -434,18 +433,18 @@ fun ActiveOrderCard(
                                     .padding(14.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                CircularProgressIndicator(color = HeroYellow, modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
+                                CircularProgressIndicator(color = cs.secondary, modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
                                 Spacer(modifier = Modifier.height(10.dp))
                                 Text(
                                     text = "تم إرسال البيانات للتاجر، وبانتظار المراجعة والتأكيد",
                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White,
+                                    color = cs.onSurface,
                                     textAlign = TextAlign.Center
                                 )
                                 Text(
                                     text = "لا يمكن تسليم الطلب قبل اعتماد التاجر لبيانات الإيصال من لوحة التحكم.",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color.LightGray,
+                                    color = cs.onSurfaceVariant,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -519,13 +518,13 @@ fun ActiveOrderCard(
                                 .testTag("customer_map_button"),
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
                             shape = RoundedCornerShape(12.dp),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, HeroYellow)
+                            border = androidx.compose.foundation.BorderStroke(1.dp, cs.secondary)
                         ) {
-                            Icon(Icons.Default.Map, contentDescription = null, tint = HeroYellow, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Default.Map, contentDescription = null, tint = cs.secondary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "خريطة العميل",
-                                color = HeroYellow,
+                                color = cs.secondary,
                                 fontSize = 12.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -620,6 +619,7 @@ private fun MerchantDirectionsLinkDialog(
     onOpenUrlInGoogleMaps: (String) -> Unit,
     onOpenFallbackInGoogleMaps: () -> Unit
 ) {
+    val cs = MaterialTheme.colorScheme
     val cleanUrl = locationUrl.trim()
     val hasCoordinates = latitude != null && longitude != null && latitude != 0.0 && longitude != 0.0
     val hasAddress = pickupAddress.isNotBlank() && pickupAddress != "عنوان المتجر"
@@ -628,10 +628,10 @@ private fun MerchantDirectionsLinkDialog(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.5.dp, HeroYellow.copy(alpha = 0.65f), RoundedCornerShape(22.dp))
+                .border(1.5.dp, cs.secondary.copy(alpha = 0.65f), RoundedCornerShape(22.dp))
                 .testTag("merchant_location_link_dialog"),
             shape = RoundedCornerShape(22.dp),
-            color = DarkSurface,
+            color = cs.surface,
             tonalElevation = 12.dp
         ) {
             Column(
@@ -647,13 +647,13 @@ private fun MerchantDirectionsLinkDialog(
                         modifier = Modifier
                             .size(44.dp)
                             .clip(CircleShape)
-                            .background(HeroYellow.copy(alpha = 0.16f)),
+                            .background(cs.secondary.copy(alpha = 0.16f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.LocationOn,
                             contentDescription = null,
-                            tint = HeroYellow,
+                            tint = cs.secondary,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -662,7 +662,7 @@ private fun MerchantDirectionsLinkDialog(
                         Text(
                             text = "موقع التاجر: $storeName",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White,
+                            color = cs.onSurface,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -670,7 +670,7 @@ private fun MerchantDirectionsLinkDialog(
                             Text(
                                 text = pickupAddress,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.LightGray,
+                                color = cs.onSurfaceVariant,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -696,7 +696,7 @@ private fun MerchantDirectionsLinkDialog(
                             .clickable { onOpenUrlInGoogleMaps(cleanUrl) }
                             .testTag("merchant_location_url_card"),
                         shape = RoundedCornerShape(14.dp),
-                        color = DarkSurfaceVariant,
+                        color = cs.surfaceVariant,
                         border = BorderStroke(1.dp, StatusOnlineGreen.copy(alpha = 0.6f))
                     ) {
                         Row(
@@ -719,7 +719,7 @@ private fun MerchantDirectionsLinkDialog(
                                         fontWeight = FontWeight.SemiBold,
                                         textDecoration = TextDecoration.Underline
                                     ),
-                                    color = HeroYellow,
+                                    color = cs.secondary,
                                     maxLines = 3,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -727,14 +727,14 @@ private fun MerchantDirectionsLinkDialog(
                                 Text(
                                     text = "اضغط على الرابط لفتح موقع التاجر في خرائط جوجل",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color.LightGray
+                                    color = cs.onSurfaceVariant
                                 )
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Icon(
                                 imageVector = Icons.Default.OpenInNew,
                                 contentDescription = "فتح الرابط في خرائط جوجل",
-                                tint = HeroYellow,
+                                tint = cs.secondary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -767,8 +767,8 @@ private fun MerchantDirectionsLinkDialog(
                             .fillMaxWidth()
                             .testTag("merchant_location_missing_notice"),
                         shape = RoundedCornerShape(14.dp),
-                        color = DarkSurfaceVariant,
-                        border = BorderStroke(1.dp, HeroYellow.copy(alpha = 0.45f))
+                        color = cs.surfaceVariant,
+                        border = BorderStroke(1.dp, cs.secondary.copy(alpha = 0.45f))
                     ) {
                         Row(
                             modifier = Modifier
@@ -779,7 +779,7 @@ private fun MerchantDirectionsLinkDialog(
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = null,
-                                tint = HeroYellow,
+                                tint = cs.secondary,
                                 modifier = Modifier.size(22.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
@@ -791,7 +791,7 @@ private fun MerchantDirectionsLinkDialog(
                                         ""
                                     },
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.LightGray
+                                color = cs.onSurfaceVariant
                             )
                         }
                     }
@@ -831,7 +831,7 @@ private fun MerchantDirectionsLinkDialog(
                 ) {
                     Text(
                         text = "إغلاق",
-                        color = Color.LightGray,
+                        color = cs.onSurfaceVariant,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -842,12 +842,13 @@ private fun MerchantDirectionsLinkDialog(
 
 @Composable
 private fun StepBadgeMini(label: String, isDone: Boolean) {
+    val cs = MaterialTheme.colorScheme
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
                 .size(18.dp)
                 .clip(CircleShape)
-                .background(if (isDone) StatusOnlineGreen else Color.DarkGray),
+                .background(if (isDone) StatusOnlineGreen else cs.outline),
             contentAlignment = Alignment.Center
         ) {
             if (isDone) {
@@ -866,7 +867,7 @@ private fun StepBadgeMini(label: String, isDone: Boolean) {
                 fontWeight = if (isDone) FontWeight.Bold else FontWeight.Normal,
                 fontSize = 10.sp
             ),
-            color = if (isDone) Color.White else Color.Gray
+            color = if (isDone) cs.onSurface else cs.onSurfaceVariant
         )
     }
 }

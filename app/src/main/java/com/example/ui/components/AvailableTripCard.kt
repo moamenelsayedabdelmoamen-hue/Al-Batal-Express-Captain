@@ -52,8 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.data.OrderEntity
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
 import com.example.ui.theme.ExpressRed
 import com.example.ui.theme.HeroYellow
 import com.example.ui.theme.StatusOnlineGreen
@@ -76,12 +74,13 @@ fun AvailableTripCard(
         }
     }
 
+    val cs = MaterialTheme.colorScheme
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.5.dp, HeroYellow.copy(alpha = 0.6f), RoundedCornerShape(20.dp)),
+            .border(1.5.dp, cs.secondary.copy(alpha = 0.6f), RoundedCornerShape(20.dp)),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkSurface)
+        colors = CardDefaults.cardColors(containerColor = cs.surface)
     ) {
         Column(
             modifier = Modifier
@@ -108,7 +107,7 @@ fun AvailableTripCard(
                     Text(
                         text = "رحلة متاحة",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White,
+                        color = cs.onSurface,
                         maxLines = 1
                     )
                 }
@@ -121,7 +120,7 @@ fun AvailableTripCard(
                         fontWeight = FontWeight.Black,
                         fontSize = 20.sp
                     ),
-                    color = HeroYellow,
+                    color = cs.secondary,
                     maxLines = 1,
                     softWrap = false
                 )
@@ -142,7 +141,7 @@ fun AvailableTripCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(DarkSurfaceVariant, RoundedCornerShape(14.dp))
+                    .background(cs.surfaceVariant, RoundedCornerShape(14.dp))
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -151,8 +150,8 @@ fun AvailableTripCard(
                     modifier = Modifier
                         .size(56.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFF2B1F1D))
-                        .border(1.dp, HeroYellow.copy(alpha = 0.4f), RoundedCornerShape(12.dp)),
+                        .background(cs.secondary.copy(alpha = 0.14f))
+                        .border(1.dp, cs.secondary.copy(alpha = 0.4f), RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center
                 ) {
                     if (order.storeImage.isNotBlank()) {
@@ -166,7 +165,7 @@ fun AvailableTripCard(
                         Icon(
                             imageVector = Icons.Default.Restaurant,
                             contentDescription = "المطعم",
-                            tint = HeroYellow,
+                            tint = cs.secondary,
                             modifier = Modifier.size(30.dp)
                         )
                     }
@@ -181,21 +180,21 @@ fun AvailableTripCard(
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         ),
-                        color = Color.White
+                        color = cs.onSurface
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Default.Phone,
                             contentDescription = null,
-                            tint = Color.LightGray,
+                            tint = cs.onSurfaceVariant,
                             modifier = Modifier.size(14.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = if (order.storePhone.isNotBlank()) order.storePhone else "01000000000",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.LightGray
+                            color = cs.onSurfaceVariant
                         )
                     }
                 }
@@ -232,7 +231,7 @@ fun AvailableTripCard(
                 Icon(
                     imageVector = Icons.Default.Storefront,
                     contentDescription = null,
-                    tint = HeroYellow,
+                    tint = cs.secondary,
                     modifier = Modifier
                         .size(22.dp)
                         .padding(top = 2.dp)
@@ -242,12 +241,12 @@ fun AvailableTripCard(
                     Text(
                         text = "عنوان استلام الطلب من المطعم:",
                         style = MaterialTheme.typography.labelSmall,
-                        color = HeroYellow
+                        color = cs.secondary
                     )
                     Text(
                         text = order.pickupAddress.ifBlank { "موقع المطعم" },
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                        color = Color.White
+                        color = cs.onSurface
                     )
                 }
             }
@@ -277,7 +276,7 @@ fun AvailableTripCard(
                     Text(
                         text = order.deliveryAddress.ifBlank { "موقع العميل" },
                         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                        color = Color.White
+                        color = cs.onSurface
                     )
                 }
             }
@@ -293,14 +292,14 @@ fun AvailableTripCard(
                     Icon(
                         imageVector = Icons.Default.ShoppingBag,
                         contentDescription = null,
-                        tint = Color.Gray,
+                        tint = cs.onSurfaceVariant,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "${order.itemsCount} أصناف (${order.itemsSummary})",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.LightGray
+                        color = cs.onSurfaceVariant
                     )
                 }
 
@@ -308,14 +307,14 @@ fun AvailableTripCard(
                     Icon(
                         imageVector = Icons.Default.NearMe,
                         contentDescription = null,
-                        tint = HeroYellow,
+                        tint = cs.secondary,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = "${order.distanceKm} كم",
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                        color = HeroYellow
+                        color = cs.secondary
                     )
                 }
             }

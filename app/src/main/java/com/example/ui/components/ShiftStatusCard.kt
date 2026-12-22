@@ -48,8 +48,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.ShiftStatus
 import com.example.data.ShiftManager
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
 import com.example.ui.theme.ExpressRed
 import com.example.ui.theme.HeroYellow
 import com.example.ui.theme.StatusOnlineGreen
@@ -68,6 +66,7 @@ fun ShiftStatusCard(
     onRefreshShifts: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val cs = MaterialTheme.colorScheme
     // Determine status styling colors and icons
     val (statusBorderColor, statusContainerBg, statusMainColor) = when (shiftStatus) {
         is ShiftStatus.Active -> Triple(
@@ -81,14 +80,14 @@ fun ShiftStatusCard(
             ExpressRed
         )
         is ShiftStatus.UpcomingSoon -> Triple(
-            HeroYellow.copy(alpha = 0.8f),
-            HeroYellow.copy(alpha = 0.1f),
-            HeroYellow
+            cs.secondary.copy(alpha = 0.8f),
+            cs.secondary.copy(alpha = 0.1f),
+            cs.secondary
         )
         is ShiftStatus.NoSchedule -> Triple(
-            Color.Gray.copy(alpha = 0.4f),
-            Color.White.copy(alpha = 0.03f),
-            Color.Gray
+            cs.outline,
+            cs.surfaceVariant.copy(alpha = 0.25f),
+            cs.onSurfaceVariant
         )
     }
 
@@ -99,7 +98,7 @@ fun ShiftStatusCard(
             .animateContentSize()
             .testTag("shift_status_card"),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkSurface)
+        colors = CardDefaults.cardColors(containerColor = cs.surface)
     ) {
         Column(
             modifier = Modifier
@@ -119,13 +118,13 @@ fun ShiftStatusCard(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(DarkSurfaceVariant),
+                            .background(cs.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.AccessTime,
                             contentDescription = "ساعة توقيت القاهرة",
-                            tint = HeroYellow,
+                            tint = cs.secondary,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -140,26 +139,26 @@ fun ShiftStatusCard(
                                     fontWeight = FontWeight.Black,
                                     letterSpacing = 0.5.sp
                                 ),
-                                color = Color.White
+                                color = cs.onSurface
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Box(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(4.dp))
-                                    .background(DarkSurfaceVariant)
+                                    .background(cs.surfaceVariant)
                                     .padding(horizontal = 4.dp, vertical = 2.dp)
                             ) {
                                 Text(
                                     text = "مصر UTC+2",
                                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                                    color = Color.LightGray
+                                    color = cs.onSurfaceVariant
                                 )
                             }
                         }
                         Text(
                             text = currentCairoDate,
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                            color = Color.Gray
+                            color = cs.onSurfaceVariant
                         )
                     }
                 }
@@ -169,7 +168,7 @@ fun ShiftStatusCard(
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
-                            .background(if (isNetworkConnected) StatusOnlineGreen.copy(alpha = 0.15f) else HeroYellow.copy(alpha = 0.15f))
+                            .background(if (isNetworkConnected) StatusOnlineGreen.copy(alpha = 0.15f) else cs.secondary.copy(alpha = 0.15f))
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -177,13 +176,13 @@ fun ShiftStatusCard(
                                 modifier = Modifier
                                     .size(6.dp)
                                     .clip(CircleShape)
-                                    .background(if (isNetworkConnected) StatusOnlineGreen else HeroYellow)
+                                    .background(if (isNetworkConnected) StatusOnlineGreen else cs.secondary)
                             )
                             Spacer(modifier = Modifier.width(5.dp))
                             Text(
                                 text = if (isNetworkConnected) "مزامنة لحظية" else "محفوظ محلياً",
                                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
-                                color = if (isNetworkConnected) StatusOnlineGreen else HeroYellow
+                                color = if (isNetworkConnected) StatusOnlineGreen else cs.secondary
                             )
                         }
                     }
@@ -197,14 +196,14 @@ fun ShiftStatusCard(
                         if (isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(16.dp),
-                                color = HeroYellow,
+                                color = cs.secondary,
                                 strokeWidth = 2.dp
                             )
                         } else {
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = "تحديث جدول الشفتات",
-                                tint = Color.LightGray,
+                                tint = cs.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp)
                             )
                         }
@@ -244,7 +243,7 @@ fun ShiftStatusCard(
                                 Text(
                                     text = "أنت تعمل الآن",
                                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-                                    color = Color.White
+                                    color = cs.onSurface
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Box(
@@ -274,7 +273,7 @@ fun ShiftStatusCard(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant.copy(alpha = 0.8f))
+                        colors = CardDefaults.cardColors(containerColor = cs.surfaceVariant.copy(alpha = 0.85f))
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Row(
@@ -285,12 +284,12 @@ fun ShiftStatusCard(
                                 Text(
                                     text = "ساعات شفت اليوم:",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color.Gray
+                                    color = cs.onSurfaceVariant
                                 )
                                 Text(
                                     text = "${shiftStatus.shift.startTime} إلى ${shiftStatus.shift.endTime}  (${shiftStatus.startFormatted} - ${shiftStatus.endFormatted})",
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White
+                                    color = cs.onSurface
                                 )
                             }
 
@@ -312,7 +311,7 @@ fun ShiftStatusCard(
                                     Text(
                                         text = "المتبقي حتى نهاية الشفت:",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = Color.LightGray
+                                        color = cs.onSurfaceVariant
                                     )
                                 }
                                 Text(
@@ -355,7 +354,7 @@ fun ShiftStatusCard(
                                 Text(
                                     text = "أنت خارج ساعات العمل",
                                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-                                    color = Color.White
+                                    color = cs.onSurface
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Box(
@@ -385,7 +384,7 @@ fun ShiftStatusCard(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant.copy(alpha = 0.8f))
+                        colors = CardDefaults.cardColors(containerColor = cs.surfaceVariant.copy(alpha = 0.85f))
                     ) {
                         Row(
                             modifier = Modifier
@@ -396,14 +395,14 @@ fun ShiftStatusCard(
                             Icon(
                                 imageVector = Icons.Default.CalendarMonth,
                                 contentDescription = null,
-                                tint = HeroYellow,
+                                tint = cs.secondary,
                                 modifier = Modifier.size(22.dp)
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 text = shiftStatus.nextShiftDescription,
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                color = Color.White
+                                color = cs.onSurface
                             )
                         }
                     }
@@ -419,13 +418,13 @@ fun ShiftStatusCard(
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(HeroYellow.copy(alpha = 0.2f)),
+                                .background(cs.secondary.copy(alpha = 0.2f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.HourglassTop,
                                 contentDescription = null,
-                                tint = HeroYellow,
+                                tint = cs.secondary,
                                 modifier = Modifier.size(28.dp)
                             )
                         }
@@ -437,7 +436,7 @@ fun ShiftStatusCard(
                                 Text(
                                     text = "لم يبدأ شفت العمل بعد",
                                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-                                    color = Color.White
+                                    color = cs.onSurface
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Box(
@@ -456,7 +455,7 @@ fun ShiftStatusCard(
                             Text(
                                 text = "شفتك سيبدأ قريباً، استعد لاستقبال طلبات التوصيل",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = HeroYellow
+                                color = cs.secondary
                             )
                         }
                     }
@@ -467,7 +466,7 @@ fun ShiftStatusCard(
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp),
-                        colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant.copy(alpha = 0.8f))
+                        colors = CardDefaults.cardColors(containerColor = cs.surfaceVariant.copy(alpha = 0.85f))
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Row(
@@ -478,12 +477,12 @@ fun ShiftStatusCard(
                                 Text(
                                     text = "ميعاد الشفت القادم:",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color.Gray
+                                    color = cs.onSurfaceVariant
                                 )
                                 Text(
                                     text = "${shiftStatus.shift.startTime} إلى ${shiftStatus.shift.endTime}  (${shiftStatus.startFormatted} - ${shiftStatus.endFormatted})",
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White
+                                    color = cs.onSurface
                                 )
                             }
 
@@ -497,13 +496,13 @@ fun ShiftStatusCard(
                                 Text(
                                     text = "الوقت المتبقي حتى بداية الشفت:",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color.LightGray
+                                    color = cs.onSurfaceVariant
                                 )
                                 Text(
                                     text = shiftStatus.countdownFormatted,
                                     style = MaterialTheme.typography.titleMedium.copy(
                                         fontWeight = FontWeight.Black,
-                                        color = HeroYellow
+                                        color = cs.secondary
                                     )
                                 )
                             }
@@ -521,13 +520,13 @@ fun ShiftStatusCard(
                             modifier = Modifier
                                 .size(48.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(Color.Gray.copy(alpha = 0.2f)),
+                                .background(cs.onSurfaceVariant.copy(alpha = 0.16f)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Info,
                                 contentDescription = null,
-                                tint = Color.LightGray,
+                                tint = cs.onSurfaceVariant,
                                 modifier = Modifier.size(28.dp)
                             )
                         }
@@ -538,13 +537,13 @@ fun ShiftStatusCard(
                             Text(
                                 text = "لا يوجد شفت عمل محدد لك حالياً",
                                 style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-                                color = Color.White
+                                color = cs.onSurface
                             )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = "تواصل مع إدارة البطل إكسبريس لتحديد وتعيين ساعات العمل الرسمية الخاصة بك",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.LightGray
+                                color = cs.onSurfaceVariant
                             )
                         }
                     }
@@ -563,19 +562,19 @@ fun ShiftStatusCard(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(DarkSurfaceVariant)
+                        .background(cs.surfaceVariant)
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                 ) {
                     Column {
                         Text(
                             text = "ساعات عمل اليوم",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.Gray
+                            color = cs.onSurfaceVariant
                         )
                         Text(
                             text = if (dailyWorkHours > 0) ShiftManager.formatShiftDurationArabic(dailyWorkHours) else "عطلة / لا يوجد",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = if (dailyWorkHours > 0) Color.White else Color.LightGray
+                            color = if (dailyWorkHours > 0) cs.onSurface else cs.onSurfaceVariant
                         )
                     }
                 }
@@ -585,19 +584,19 @@ fun ShiftStatusCard(
                     modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(DarkSurfaceVariant)
+                        .background(cs.surfaceVariant)
                         .padding(horizontal = 10.dp, vertical = 8.dp)
                 ) {
                     Column {
                         Text(
                             text = "إجمالي ساعات الأسبوع",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.Gray
+                            color = cs.onSurfaceVariant
                         )
                         Text(
                             text = if (weeklyWorkHours > 0) (if (weeklyWorkHours % 1.0 == 0.0) "${weeklyWorkHours.toInt()} ساعة" else String.format(Locale.getDefault(), "%.1f ساعة", weeklyWorkHours)) else "--",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = HeroYellow
+                            color = cs.secondary
                         )
                     }
                 }
@@ -614,10 +613,10 @@ fun ShiftStatusCard(
                         .testTag("open_weekly_schedule_button"),
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
-                        contentColor = HeroYellow
+                        contentColor = cs.secondary
                     ),
                     border = ButtonDefaults.outlinedButtonBorder.copy(
-                        brush = androidx.compose.ui.graphics.SolidColor(HeroYellow.copy(alpha = 0.6f))
+                        brush = androidx.compose.ui.graphics.SolidColor(cs.secondary.copy(alpha = 0.6f))
                     )
                 ) {
                     Icon(

@@ -274,7 +274,7 @@ fun SplashScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.el_batal_logo_1784764128367),
+                            painter = painterResource(id = R.drawable.ic_launcher_logo),
                             contentDescription = "شعار البطل إكسبريس",
                             modifier = Modifier
                                 .fillMaxSize()
@@ -296,7 +296,7 @@ fun SplashScreen(
         contentAlignment = Alignment.Center
     ) {
         Image(
-            painter = painterResource(id = R.drawable.el_batal_logo_1784764128367),
+            painter = painterResource(id = R.drawable.ic_launcher_logo),
             contentDescription = "شعار البطل إكسبريس",
             modifier = Modifier
                 .size(148.dp)

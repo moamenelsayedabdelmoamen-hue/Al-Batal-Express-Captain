@@ -45,8 +45,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
 import com.example.ui.theme.ExpressRed
 import com.example.ui.theme.HeroYellow
 import com.example.ui.theme.StatusOnlineGreen
@@ -98,13 +96,14 @@ fun TripOsmMapView(
         }
     }
 
+    val cs = MaterialTheme.colorScheme
     Card(
         modifier = modifier
             .fillMaxWidth()
             .height(280.dp)
-            .border(1.5.dp, HeroYellow.copy(alpha = 0.5f), RoundedCornerShape(16.dp)),
+            .border(1.5.dp, cs.secondary.copy(alpha = 0.5f), RoundedCornerShape(16.dp)),
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkSurface)
+        colors = CardDefaults.cardColors(containerColor = cs.surface)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             // Android OSM Native Map View
@@ -264,8 +263,8 @@ fun TripOsmMapView(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(DarkSurfaceVariant),
-                    colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White)
+                        .background(cs.surface),
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = cs.onSurface)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "تكبير الخريطة", modifier = Modifier.size(18.dp))
                 }
@@ -276,8 +275,8 @@ fun TripOsmMapView(
                     modifier = Modifier
                         .size(34.dp)
                         .clip(CircleShape)
-                        .background(DarkSurfaceVariant),
-                    colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White)
+                        .background(cs.surface),
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = cs.onSurface)
                 ) {
                     Icon(Icons.Default.Remove, contentDescription = "تصغير الخريطة", modifier = Modifier.size(18.dp))
                 }

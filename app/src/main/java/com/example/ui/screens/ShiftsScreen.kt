@@ -45,9 +45,6 @@ import com.example.data.ShiftEntity
 import com.example.data.ShiftManager
 import com.example.data.ShiftStatus
 import com.example.ui.components.ShiftStatusCard
-import com.example.ui.theme.DarkBackground
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
 import com.example.ui.theme.ExpressRed
 import com.example.ui.theme.HeroYellow
 import com.example.ui.theme.StatusOnlineGreen
@@ -99,10 +96,12 @@ fun ShiftsScreen(
         Triple(hours, working, off)
     }
 
+    val cs = MaterialTheme.colorScheme
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(DarkBackground)
+            .background(cs.background)
             .padding(horizontal = 16.dp)
             .verticalScroll(scrollState)
             .testTag("shifts_screen")
@@ -126,7 +125,7 @@ fun ShiftsScreen(
                     Icon(
                         imageVector = Icons.Default.CalendarMonth,
                         contentDescription = "شفتات الأسبوع",
-                        tint = HeroYellow,
+                        tint = cs.secondary,
                         modifier = Modifier.size(26.dp)
                     )
                 }
@@ -137,12 +136,12 @@ fun ShiftsScreen(
                     Text(
                         text = "شفتات العمل",
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
+                        color = cs.onBackground
                     )
                     Text(
                         text = "جدول الأسبوع بتوقيت مصر (Africa/Cairo)",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.LightGray
+                        color = cs.onSurfaceVariant
                     )
                 }
             }
@@ -151,20 +150,20 @@ fun ShiftsScreen(
                 onClick = onRefreshShifts,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(DarkSurfaceVariant)
+                    .background(cs.surfaceVariant)
                     .testTag("refresh_shifts_button")
             ) {
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
-                        color = HeroYellow,
+                        color = cs.secondary,
                         strokeWidth = 2.dp
                     )
                 } else {
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = "تحديث الشفتات",
-                        tint = HeroYellow
+                        tint = cs.secondary
                     )
                 }
             }
@@ -191,7 +190,7 @@ fun ShiftsScreen(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant)
+            colors = CardDefaults.cardColors(containerColor = cs.surfaceVariant)
         ) {
             Row(
                 modifier = Modifier.padding(14.dp),
@@ -200,14 +199,14 @@ fun ShiftsScreen(
                 Icon(
                     imageVector = Icons.Default.Lock,
                     contentDescription = null,
-                    tint = HeroYellow,
+                    tint = cs.secondary,
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(modifier = Modifier.width(10.dp))
                 Text(
                     text = "جدول العمل معتمد ومحدد من قبل إدارة البطل إكسبريس فقط، ويتم تحديثه لحظياً عبر السحابة.",
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
-                    color = Color.LightGray
+                    color = cs.onSurfaceVariant
                 )
             }
         }
@@ -222,19 +221,19 @@ fun ShiftsScreen(
             Card(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                colors = CardDefaults.cardColors(containerColor = cs.surface)
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
                         text = "إجمالي الساعات",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.Gray
+                        color = cs.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = ShiftManager.formatShiftDurationArabic(totalHours),
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = HeroYellow
+                        color = cs.secondary
                     )
                 }
             }
@@ -242,13 +241,13 @@ fun ShiftsScreen(
             Card(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                colors = CardDefaults.cardColors(containerColor = cs.surface)
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
                         text = "أيام العمل",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.Gray
+                        color = cs.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -262,13 +261,13 @@ fun ShiftsScreen(
             Card(
                 modifier = Modifier.weight(1f),
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                colors = CardDefaults.cardColors(containerColor = cs.surface)
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
                         text = "أيام الإجازة",
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.Gray
+                        color = cs.onSurfaceVariant
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -286,7 +285,7 @@ fun ShiftsScreen(
         Text(
             text = "جدول شفتات الأسبوع (السبت - الجمعة)",
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = Color.White
+            color = cs.onBackground
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -300,7 +299,7 @@ fun ShiftsScreen(
             val borderModifier = if (isToday) {
                 Modifier.border(1.5.dp, HeroYellow, RoundedCornerShape(14.dp))
             } else {
-                Modifier.border(1.dp, Color.White.copy(alpha = 0.05f), RoundedCornerShape(14.dp))
+                Modifier.border(1.dp, cs.outline.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
             }
 
             Card(
@@ -310,7 +309,7 @@ fun ShiftsScreen(
                     .then(borderModifier),
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = if (isToday) DarkSurfaceVariant.copy(alpha = 0.9f) else DarkSurface
+                    containerColor = if (isToday) cs.surfaceVariant else cs.surface
                 )
             ) {
                 Row(
@@ -325,7 +324,7 @@ fun ShiftsScreen(
                         Text(
                             text = dayArabic,
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = if (isToday) HeroYellow else Color.White
+                            color = if (isToday) cs.secondary else cs.onSurface
                         )
 
                         if (isToday) {
@@ -353,13 +352,13 @@ fun ShiftsScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(if (isDayOff) ExpressRed.copy(alpha = 0.15f) else Color.Gray.copy(alpha = 0.2f))
+                                .background(if (isDayOff) ExpressRed.copy(alpha = 0.15f) else cs.surfaceVariant)
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
                         ) {
                             Text(
                                 text = if (isDayOff) "عطلة أسبوعية ☕" else "غير محدد",
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = if (isDayOff) ExpressRed else Color.LightGray
+                                color = if (isDayOff) ExpressRed else cs.onSurfaceVariant
                             )
                         }
                     } else {
@@ -372,20 +371,20 @@ fun ShiftsScreen(
                                     Text(
                                         text = "الوردية ${index + 1}",
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = HeroYellow
+                                        color = cs.secondary
                                     )
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Icon(
                                             imageVector = Icons.Default.AccessTime,
                                             contentDescription = null,
-                                            tint = HeroYellow,
+                                            tint = cs.secondary,
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
                                         Text(
                                             text = "${ShiftManager.formatTimeArabic(shift.startTime)} إلى ${ShiftManager.formatTimeArabic(shift.endTime)}",
                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = Color.White
+                                            color = cs.onSurface
                                         )
                                     }
                                     val startMinutes = ShiftManager.parseTimeToMinutes(shift.startTime)
@@ -394,14 +393,14 @@ fun ShiftsScreen(
                                         Text(
                                             text = "النهاية في اليوم التالي",
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = HeroYellow.copy(alpha = 0.9f)
+                                            color = cs.secondary
                                         )
                                     }
                                     val duration = ShiftManager.calculateShiftDurationHours(shift)
                                     Text(
                                         text = ShiftManager.formatShiftDurationArabic(duration),
                                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                                        color = Color.Gray
+                                        color = cs.onSurfaceVariant
                                     )
                                 }
                             }

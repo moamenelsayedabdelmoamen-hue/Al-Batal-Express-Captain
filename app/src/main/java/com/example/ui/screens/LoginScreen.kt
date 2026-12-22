@@ -1,21 +1,40 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -23,20 +42,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Phone
-import com.example.ui.icons.MarkEmailRead
-import com.example.ui.icons.Visibility
-import com.example.ui.icons.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -47,9 +62,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -58,12 +74,12 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.data.PhoneAuthRegistry
-import com.example.ui.theme.DarkBackground
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
+import com.example.ui.icons.MarkEmailRead
+import com.example.ui.icons.Visibility
+import com.example.ui.icons.VisibilityOff
 import com.example.ui.theme.ExpressRed
-import com.example.ui.theme.HeroYellow
 
 @Composable
 fun LoginScreen(
@@ -88,148 +104,166 @@ fun LoginScreen(
     var forgotSuccessMsg by remember { mutableStateOf<String?>(null) }
     var unverifiedEmailPrompt by remember { mutableStateOf<String?>(null) }
 
+    val cs = MaterialTheme.colorScheme
     val scrollState = rememberScrollState()
 
-    val logoDrawableId = try {
-        com.example.R.drawable.el_batal_logo_1784764128367
-    } catch (e: Exception) { 0 }
+    val backgroundBrush = remember(cs.background, cs.surfaceVariant) {
+        Brush.verticalGradient(
+            colors = listOf(
+                cs.background,
+                cs.background,
+                cs.surfaceVariant.copy(alpha = 0.35f)
+            )
+        )
+    }
 
-    val heroBannerDrawableId = try {
-        com.example.R.drawable.captain_hero_banner_1784764142373
-    } catch (e: Exception) { 0 }
+    val phoneTabBg by animateColorAsState(
+        targetValue = if (isPhoneMode) ExpressRed else Color.Transparent,
+        animationSpec = tween(durationMillis = 200),
+        label = "phone_tab_bg"
+    )
+    val emailTabBg by animateColorAsState(
+        targetValue = if (!isPhoneMode) ExpressRed else Color.Transparent,
+        animationSpec = tween(durationMillis = 200),
+        label = "email_tab_bg"
+    )
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DarkBackground)
+            .background(backgroundBrush)
+            .imePadding()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                 .verticalScroll(scrollState)
-                .padding(20.dp),
+                .padding(horizontal = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Top
         ) {
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(
+                modifier = Modifier.windowInsetsTopHeight(
+                    WindowInsets.statusBars.union(WindowInsets.displayCutout)
+                )
+            )
+            Spacer(modifier = Modifier.height(28.dp))
 
-            // Banner Image & Logo Header
-            Card(
+            // Centered Brand Header (Official Logo Only — No Banner)
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(180.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant)
+                    .widthIn(max = 460.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    if (heroBannerDrawableId != 0) {
-                        Image(
-                            painter = painterResource(id = heroBannerDrawableId),
-                            contentDescription = "غلاف البطل إكسبريس",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.55f))
-                        )
-                    }
-                    Row(
+                Surface(
+                    modifier = Modifier
+                        .size(84.dp)
+                        .testTag("login_official_logo"),
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.Black,
+                    border = BorderStroke(1.dp, cs.outline.copy(alpha = 0.75f)),
+                    shadowElevation = 8.dp
+                ) {
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_launcher_logo),
+                        contentDescription = "شعار البطل إكسبريس كابتن",
+                        contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Start
-                    ) {
-                        if (logoDrawableId != 0) {
-                            Box(
-                                modifier = Modifier
-                                    .size(80.dp)
-                                    .clip(CircleShape)
-                                    .background(Color.Black),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Image(
-                                    painter = painterResource(id = logoDrawableId),
-                                    contentDescription = "الشعار",
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(16.dp))
-                        }
-                        Column {
-                            Text(
-                                text = "البطل إكسبريس",
-                                style = MaterialTheme.typography.titleLarge.copy(
-                                    fontWeight = FontWeight.Black,
-                                    fontSize = 22.sp
-                                ),
-                                color = ExpressRed
-                            )
-                            Text(
-                                text = "تطبيق الكابتن",
-                                style = MaterialTheme.typography.titleMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp
-                                ),
-                                color = HeroYellow
-                            )
-                            Text(
-                                text = "استقبل طلبات التوصيل فوراً",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.LightGray
-                            )
-                        }
-                    }
+                            .padding(2.dp)
+                    )
                 }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = "البطل إكسبريس كابتن",
+                    style = MaterialTheme.typography.headlineSmall.copy(
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 23.sp,
+                        letterSpacing = 0.2.sp
+                    ),
+                    color = cs.onBackground,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(6.dp))
+
+                Text(
+                    text = "أهلاً بك مجدداً، سجل دخولك للمتابعة.",
+                    style = MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 14.sp,
+                        lineHeight = 20.sp
+                    ),
+                    color = cs.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
             }
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // Title section
-            Text(
-                text = "تسجيل دخول الكابتن",
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 24.sp
-                ),
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            Text(
-                text = "أدخل البريد الإلكتروني أو رقم الهاتف وكلمة السر للمتابعة",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp, bottom = 24.dp)
-            )
-
-            // Form Fields Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface)
+            // Main Login Card
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 460.dp),
+                shape = RoundedCornerShape(24.dp),
+                color = cs.surface,
+                border = BorderStroke(1.dp, cs.outline.copy(alpha = 0.65f)),
+                tonalElevation = 2.dp
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(20.dp)
+                        .padding(horizontal = 20.dp, vertical = 24.dp)
                 ) {
+                    // Clear Section Title
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .width(4.dp)
+                                .height(22.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(ExpressRed)
+                        )
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "تسجيل دخول الكابتن",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 19.sp
+                            ),
+                            color = cs.onSurface
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(20.dp))
+
                     // Login Mode Toggle: Phone Number vs Email
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(DarkSurfaceVariant)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(cs.background)
+                            .border(
+                                width = 1.dp,
+                                color = cs.outline.copy(alpha = 0.55f),
+                                shape = RoundedCornerShape(14.dp)
+                            )
                             .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (isPhoneMode) ExpressRed else Color.Transparent)
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(phoneTabBg)
                                 .clickable {
                                     isPhoneMode = true
                                     errorMessage = null
@@ -237,18 +271,24 @@ fun LoginScreen(
                                 .testTag("login_mode_phone_tab"),
                             contentAlignment = Alignment.Center
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
                                 Icon(
                                     imageVector = Icons.Default.Phone,
                                     contentDescription = null,
-                                    tint = if (isPhoneMode) Color.White else Color.Gray,
+                                    tint = if (isPhoneMode) Color.White else cs.secondary,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = "برقم الهاتف",
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = if (isPhoneMode) Color.White else Color.LightGray
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = if (isPhoneMode) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 13.5.sp
+                                    ),
+                                    color = if (isPhoneMode) Color.White else cs.onSurfaceVariant
                                 )
                             }
                         }
@@ -256,9 +296,9 @@ fun LoginScreen(
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(if (!isPhoneMode) ExpressRed else Color.Transparent)
+                                .height(48.dp)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(emailTabBg)
                                 .clickable {
                                     isPhoneMode = false
                                     errorMessage = null
@@ -266,32 +306,41 @@ fun LoginScreen(
                                 .testTag("login_mode_email_tab"),
                             contentAlignment = Alignment.Center
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
                                 Icon(
                                     imageVector = Icons.Default.Email,
                                     contentDescription = null,
-                                    tint = if (!isPhoneMode) Color.White else Color.Gray,
+                                    tint = if (!isPhoneMode) Color.White else cs.secondary,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text(
                                     text = "بالبريد الإلكتروني",
-                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                                    color = if (!isPhoneMode) Color.White else Color.LightGray
+                                    style = MaterialTheme.typography.labelLarge.copy(
+                                        fontWeight = if (!isPhoneMode) FontWeight.Bold else FontWeight.Medium,
+                                        fontSize = 13.5.sp
+                                    ),
+                                    color = if (!isPhoneMode) Color.White else cs.onSurfaceVariant
                                 )
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
 
-                    // Phone or Email Field
+                    // Phone or Email Input
                     Text(
                         text = if (isPhoneMode) "رقم الهاتف المسجل" else "البريد الإلكتروني المسجل",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.5.sp
+                        ),
+                        color = cs.onSurface
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = phone,
                         onValueChange = { raw ->
@@ -308,114 +357,171 @@ fun LoginScreen(
                         placeholder = {
                             Text(
                                 text = if (isPhoneMode) "مثال: 01012345678" else "captain@example.com",
-                                color = Color.Gray
+                                color = cs.onSurfaceVariant,
+                                fontSize = 14.sp
                             )
                         },
                         leadingIcon = {
                             Icon(
-                                imageVector = if (!isPhoneMode || phone.contains("@")) Icons.Default.Email else Icons.Default.Phone,
+                                imageVector = if (!isPhoneMode || phone.contains("@")) {
+                                    Icons.Default.Email
+                                } else {
+                                    Icons.Default.Phone
+                                },
                                 contentDescription = null,
-                                tint = HeroYellow
+                                tint = cs.secondary,
+                                modifier = Modifier.size(20.dp)
                             )
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
-                            keyboardType = if (isPhoneMode && !phone.contains("@")) KeyboardType.Phone else KeyboardType.Email
+                            keyboardType = if (isPhoneMode && !phone.contains("@")) {
+                                KeyboardType.Phone
+                            } else {
+                                KeyboardType.Email
+                            }
                         ),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = ExpressRed,
-                            unfocusedBorderColor = DarkSurfaceVariant,
-                            focusedContainerColor = DarkSurfaceVariant,
-                            unfocusedContainerColor = DarkSurfaceVariant
+                            unfocusedBorderColor = cs.outline.copy(alpha = 0.7f),
+                            focusedContainerColor = cs.surfaceVariant.copy(alpha = 0.65f),
+                            unfocusedContainerColor = cs.background.copy(alpha = 0.85f),
+                            focusedTextColor = cs.onSurface,
+                            unfocusedTextColor = cs.onSurface,
+                            cursorColor = ExpressRed
                         ),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("login_phone_input")
                     )
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                    // Password Field
+                    // Password Input
                     Text(
                         text = "كلمة السر",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.5.sp
+                        ),
+                        color = cs.onSurface
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
                     OutlinedTextField(
                         value = password,
                         onValueChange = {
                             password = it
                             errorMessage = null
                         },
-                        placeholder = { Text("أدخل كلمة السر", color = Color.Gray) },
+                        placeholder = {
+                            Text(
+                                text = "أدخل كلمة السر",
+                                color = cs.onSurfaceVariant,
+                                fontSize = 14.sp
+                            )
+                        },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Default.Lock,
                                 contentDescription = null,
-                                tint = HeroYellow
+                                tint = cs.secondary,
+                                modifier = Modifier.size(20.dp)
                             )
                         },
                         trailingIcon = {
                             IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                                 Icon(
-                                    imageVector = if (isPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                    imageVector = if (isPasswordVisible) {
+                                        Icons.Default.Visibility
+                                    } else {
+                                        Icons.Default.VisibilityOff
+                                    },
                                     contentDescription = "عرض كلمة السر",
-                                    tint = Color.Gray
+                                    tint = if (isPasswordVisible) cs.secondary else cs.onSurfaceVariant
                                 )
                             }
                         },
                         singleLine = true,
-                        visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        visualTransformation = if (isPasswordVisible) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = ExpressRed,
-                            unfocusedBorderColor = DarkSurfaceVariant,
-                            focusedContainerColor = DarkSurfaceVariant,
-                            unfocusedContainerColor = DarkSurfaceVariant
+                            unfocusedBorderColor = cs.outline.copy(alpha = 0.7f),
+                            focusedContainerColor = cs.surfaceVariant.copy(alpha = 0.65f),
+                            unfocusedContainerColor = cs.background.copy(alpha = 0.85f),
+                            focusedTextColor = cs.onSurface,
+                            unfocusedTextColor = cs.onSurface,
+                            cursorColor = ExpressRed
                         ),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("login_password_input")
                     )
 
-                    // Error text if any
-                    errorMessage?.let { err ->
-                        Spacer(modifier = Modifier.height(12.dp))
-                        Text(
-                            text = err,
-                            color = ExpressRed,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Bold
-                        )
+                    // Inline Error Message Banner
+                    AnimatedVisibility(
+                        visible = !errorMessage.isNullOrBlank(),
+                        enter = fadeIn(animationSpec = tween(180)),
+                        exit = fadeOut(animationSpec = tween(150))
+                    ) {
+                        errorMessage?.let { err ->
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 14.dp),
+                                shape = RoundedCornerShape(12.dp),
+                                color = ExpressRed.copy(alpha = 0.12f),
+                                border = BorderStroke(1.dp, ExpressRed.copy(alpha = 0.4f))
+                            ) {
+                                Text(
+                                    text = err,
+                                    color = ExpressRed,
+                                    style = MaterialTheme.typography.bodyMedium.copy(
+                                        fontWeight = FontWeight.SemiBold,
+                                        lineHeight = 20.sp
+                                    ),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                                )
+                            }
+                        }
                     }
 
-                    // Forgot Password link
+                    // Forgot Password Link
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 10.dp),
+                            .padding(top = 6.dp),
                         contentAlignment = Alignment.CenterEnd
                     ) {
-                        Text(
-                            text = "نسيت كلمة السر؟",
-                            style = MaterialTheme.typography.bodyMedium.copy(
-                                color = HeroYellow,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            modifier = Modifier.clickable {
+                        TextButton(
+                            onClick = {
                                 forgotPhoneInput = phone
                                 forgotSuccessMsg = null
                                 showForgotPasswordDialog = true
-                            }
-                        )
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp),
+                            modifier = Modifier.testTag("login_forgot_password_button")
+                        ) {
+                            Text(
+                                text = "نسيت كلمة السر؟",
+                                style = MaterialTheme.typography.bodyMedium.copy(
+                                    color = cs.secondary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 13.5.sp
+                                )
+                            )
+                        }
                     }
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    // Login Button
+                    // Prominent Red Login Button
                     Button(
                         onClick = {
                             onLoginClick(
@@ -432,12 +538,18 @@ fun LoginScreen(
                         enabled = !isLoading,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ExpressRed,
-                            contentColor = Color.White
+                            contentColor = Color.White,
+                            disabledContainerColor = ExpressRed.copy(alpha = 0.55f),
+                            disabledContentColor = Color.White.copy(alpha = 0.85f)
                         ),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(16.dp),
+                        elevation = ButtonDefaults.buttonElevation(
+                            defaultElevation = 4.dp,
+                            pressedElevation = 1.dp
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(52.dp)
+                            .height(54.dp)
                             .testTag("login_submit_button")
                     ) {
                         if (isLoading) {
@@ -459,7 +571,7 @@ fun LoginScreen(
                                 text = if (isPhoneMode) "دخول برقم الهاتف" else "تسجيل الدخول",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp
+                                    fontSize = 17.sp
                                 )
                             )
                         }
@@ -467,27 +579,40 @@ fun LoginScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(22.dp))
 
-            // Navigation to Sign Up
+            // Sign Up Navigation Row
             Row(
-                modifier = Modifier.padding(vertical = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 460.dp)
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "ليس لديك حساب كابتن؟ ",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium
+                    text = "ليس لديك حساب كابتن؟",
+                    color = cs.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp)
                 )
-                Text(
-                    text = "إنشاء حساب جديد",
-                    color = HeroYellow,
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                    modifier = Modifier.clickable { onNavigateSignUp() }
-                )
+                TextButton(
+                    onClick = onNavigateSignUp,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                    modifier = Modifier.testTag("login_signup_button")
+                ) {
+                    Text(
+                        text = "إنشاء حساب جديد",
+                        color = cs.secondary,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.5.sp
+                        )
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
 
         // Forgot Password Dialog
@@ -513,16 +638,28 @@ fun LoginScreen(
                         OutlinedTextField(
                             value = forgotPhoneInput,
                             onValueChange = { forgotPhoneInput = it },
-                            placeholder = { Text("example@email.com أو 010XXXXXXXX") },
+                            placeholder = {
+                                Text("example@email.com أو 010XXXXXXXX", color = cs.onSurfaceVariant)
+                            },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = ExpressRed,
+                                unfocusedBorderColor = cs.outline,
+                                focusedContainerColor = cs.surfaceVariant.copy(alpha = 0.65f),
+                                unfocusedContainerColor = cs.background.copy(alpha = 0.85f),
+                                focusedTextColor = cs.onSurface,
+                                unfocusedTextColor = cs.onSurface,
+                                cursorColor = ExpressRed
+                            ),
+                            shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
                         forgotSuccessMsg?.let { msg ->
                             Spacer(modifier = Modifier.height(10.dp))
                             Text(
                                 text = msg,
-                                color = HeroYellow,
+                                color = cs.secondary,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.bodyMedium
                             )
@@ -548,17 +685,22 @@ fun LoginScreen(
                                 }
                             }
                         },
-                        colors = ButtonDefaults.buttonColors(containerColor = ExpressRed)
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = ExpressRed,
+                            contentColor = Color.White
+                        ),
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         Text("إرسال الرابط / الرمز")
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showForgotPasswordDialog = false }) {
-                        Text("إلغاء", color = Color.Gray)
+                        Text("إلغاء", color = cs.onSurfaceVariant)
                     }
                 },
-                containerColor = DarkSurface
+                containerColor = cs.surface,
+                shape = RoundedCornerShape(20.dp)
             )
         }
 
@@ -570,7 +712,7 @@ fun LoginScreen(
                     Icon(
                         imageVector = Icons.Default.MarkEmailRead,
                         contentDescription = null,
-                        tint = HeroYellow,
+                        tint = cs.secondary,
                         modifier = Modifier.size(36.dp)
                     )
                 },
@@ -578,7 +720,7 @@ fun LoginScreen(
                     Text(
                         text = "تأكيد البريد الإلكتروني مطلوب",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
+                        color = cs.onSurface
                     )
                 },
                 text = {
@@ -586,13 +728,13 @@ fun LoginScreen(
                         Text(
                             text = "حسابك ككابتن لم يتم تفعيله بعد، حيث يلزم تأكيد البريد الإلكتروني أولاً لتتمكن من استقبال الطلبات.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.LightGray
+                            color = cs.onSurfaceVariant
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "البريد المسجل: $unverifiedEmail",
                             style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                            color = HeroYellow
+                            color = cs.secondary
                         )
                     }
                 },
@@ -606,18 +748,19 @@ fun LoginScreen(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = ExpressRed,
                             contentColor = Color.White
-                        )
+                        ),
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         Text("تأكيد الحساب الآن")
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { unverifiedEmailPrompt = null }) {
-                        Text("إلغاء", color = Color.Gray)
+                        Text("إلغاء", color = cs.onSurfaceVariant)
                     }
                 },
-                containerColor = DarkSurface,
-                shape = RoundedCornerShape(16.dp)
+                containerColor = cs.surface,
+                shape = RoundedCornerShape(20.dp)
             )
         }
     }

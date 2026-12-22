@@ -62,10 +62,7 @@ import androidx.core.content.ContextCompat
 import coil.compose.AsyncImage
 import com.example.data.storage.FirebaseStorageRepository
 import com.example.data.storage.ImageUploadState
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
 import com.example.ui.theme.ExpressRed
-import com.example.ui.theme.HeroYellow
 import com.example.ui.theme.StatusOnlineGreen
 
 val LocalStorageRepository = compositionLocalOf<FirebaseStorageRepository?> { null }
@@ -140,7 +137,7 @@ fun StorageAsyncImage(
             }
             isLoading -> {
                 CircularProgressIndicator(
-                    color = HeroYellow,
+                    color = MaterialTheme.colorScheme.secondary,
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(24.dp)
                 )
@@ -156,7 +153,7 @@ fun StorageAsyncImage(
                         Icon(
                             imageVector = Icons.Default.Refresh,
                             contentDescription = contentDescription ?: "إعادة تحميل الصورة",
-                            tint = Color.Gray,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -260,14 +257,15 @@ fun rememberImageSourceLauncher(
     val latestTriggerGallery by rememberUpdatedState(triggerGallery)
 
     if (showChooserDialog) {
+        val cs = MaterialTheme.colorScheme
         AlertDialog(
             onDismissRequest = { showChooserDialog = false },
-            containerColor = DarkSurface,
+            containerColor = cs.surface,
             title = {
                 Text(
                     text = dialogTitle,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White
+                    color = cs.onSurface
                 )
             },
             text = {
@@ -306,16 +304,16 @@ fun rememberImageSourceLauncher(
                             .height(48.dp)
                             .testTag("${filePrefix}_gallery_option")
                     ) {
-                        Icon(Icons.Default.PhotoLibrary, contentDescription = "المعرض", tint = HeroYellow)
+                        Icon(Icons.Default.PhotoLibrary, contentDescription = "المعرض", tint = cs.secondary)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("اختيار صورة من المعرض", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("اختيار صورة من المعرض", color = cs.onSurface, fontWeight = FontWeight.Bold)
                     }
                 }
             },
             confirmButton = {},
             dismissButton = {
                 TextButton(onClick = { showChooserDialog = false }) {
-                    Text("إلغاء", color = Color.LightGray)
+                    Text("إلغاء", color = cs.onSurfaceVariant)
                 }
             }
         )
@@ -367,7 +365,7 @@ fun UploadStatusBanner(
                 label = "إعادة المحاولة (${state.attempt}/${state.maxAttempts}): ${state.reason}",
                 progressPercent = null,
                 tagPrefix = tagPrefix,
-                accentColor = HeroYellow
+                accentColor = MaterialTheme.colorScheme.secondary
             )
         }
         is ImageUploadState.Success -> {
@@ -439,13 +437,13 @@ fun UploadStatusBanner(
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = "إعادة المحاولة",
-                                tint = HeroYellow,
+                                tint = MaterialTheme.colorScheme.secondary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "إعادة المحاولة",
-                                color = Color.White,
+                                color = MaterialTheme.colorScheme.onSurface,
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -461,13 +459,14 @@ private fun UploadProgressCard(
     label: String,
     progressPercent: Int?,
     tagPrefix: String,
-    accentColor: Color = HeroYellow
+    accentColor: Color = MaterialTheme.colorScheme.secondary
 ) {
+    val cs = MaterialTheme.colorScheme
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .testTag("${tagPrefix}_progress_banner"),
-        colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = cs.surfaceVariant),
         shape = RoundedCornerShape(12.dp)
     ) {
         Column(
@@ -483,7 +482,7 @@ private fun UploadProgressCard(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
+                    color = cs.onSurface,
                     modifier = Modifier.weight(1f)
                 )
                 if (progressPercent != null) {
@@ -499,7 +498,7 @@ private fun UploadProgressCard(
                 LinearProgressIndicator(
                     progress = { (progressPercent / 100f).coerceIn(0f, 1f) },
                     color = accentColor,
-                    trackColor = DarkSurface,
+                    trackColor = cs.surface,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(6.dp)
@@ -508,7 +507,7 @@ private fun UploadProgressCard(
             } else {
                 LinearProgressIndicator(
                     color = accentColor,
-                    trackColor = DarkSurface,
+                    trackColor = cs.surface,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(6.dp)

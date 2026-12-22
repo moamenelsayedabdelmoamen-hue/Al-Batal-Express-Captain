@@ -13,12 +13,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,9 +70,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.DarkBackground
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
 import com.example.ui.theme.ExpressRed
 import com.example.ui.theme.HeroYellow
 import com.example.ui.theme.StatusOnlineGreen
@@ -82,6 +90,7 @@ fun EmailVerificationScreen(
     var isStatusSuccess by remember { mutableStateOf(false) }
     var resendCooldown by remember { mutableIntStateOf(0) }
 
+    val cs = MaterialTheme.colorScheme
     val scrollState = rememberScrollState()
 
     // Countdown timer for resend button
@@ -95,15 +104,18 @@ fun EmailVerificationScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DarkBackground)
+            .background(cs.background)
+            .imePadding()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                 .verticalScroll(scrollState)
-                .padding(20.dp),
+                .padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars.union(WindowInsets.displayCutout)))
             Spacer(modifier = Modifier.height(16.dp))
 
             // Top Bar with back to login
@@ -136,14 +148,14 @@ fun EmailVerificationScreen(
                 modifier = Modifier
                     .size(100.dp)
                     .clip(CircleShape)
-                    .background(HeroYellow.copy(alpha = 0.15f))
-                    .border(2.dp, HeroYellow.copy(alpha = 0.6f), CircleShape),
+                    .background(cs.secondary.copy(alpha = 0.15f))
+                    .border(2.dp, cs.secondary.copy(alpha = 0.6f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Default.MarkEmailRead,
                     contentDescription = null,
-                    tint = HeroYellow,
+                    tint = cs.secondary,
                     modifier = Modifier.size(54.dp)
                 )
             }
@@ -156,7 +168,7 @@ fun EmailVerificationScreen(
                     fontWeight = FontWeight.Bold,
                     fontSize = 22.sp
                 ),
-                color = Color.White,
+                color = cs.onBackground,
                 textAlign = TextAlign.Center
             )
 
@@ -165,7 +177,7 @@ fun EmailVerificationScreen(
             Text(
                 text = "لقد أرسلنا رابط تفعيل وتأكيد الحساب إلى عنوان البريد الإلكتروني التالي:",
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = cs.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 16.dp)
             )
@@ -176,8 +188,8 @@ fun EmailVerificationScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface),
-                border = androidx.compose.foundation.BorderStroke(1.dp, HeroYellow.copy(alpha = 0.4f))
+                colors = CardDefaults.cardColors(containerColor = cs.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, cs.secondary.copy(alpha = 0.4f))
             ) {
                 Row(
                     modifier = Modifier
@@ -189,7 +201,7 @@ fun EmailVerificationScreen(
                     Icon(
                         imageVector = Icons.Default.Email,
                         contentDescription = null,
-                        tint = HeroYellow,
+                        tint = cs.secondary,
                         modifier = Modifier.size(22.dp)
                     )
                     Spacer(modifier = Modifier.width(10.dp))
@@ -199,7 +211,7 @@ fun EmailVerificationScreen(
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         ),
-                        color = HeroYellow,
+                        color = cs.secondary,
                         modifier = Modifier.testTag("verify_email_text")
                     )
                 }
@@ -211,7 +223,7 @@ fun EmailVerificationScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                colors = CardDefaults.cardColors(containerColor = cs.surface)
             ) {
                 Column(
                     modifier = Modifier
@@ -221,7 +233,7 @@ fun EmailVerificationScreen(
                     Text(
                         text = "خطوات تفعيل الحساب:",
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
+                        color = cs.onSurface
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -252,21 +264,21 @@ fun EmailVerificationScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(DarkSurfaceVariant, RoundedCornerShape(10.dp))
+                            .background(cs.surfaceVariant, RoundedCornerShape(10.dp))
                             .padding(10.dp),
                         verticalAlignment = Alignment.Top
                     ) {
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = null,
-                            tint = HeroYellow,
+                            tint = cs.secondary,
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "ملاحظة: إذا لم تجد الرسالة في البريد الوارد خلال دقيقة، يرجى فحص مجلد الرسائل غير المرغوب فيها (Spam / Junk).",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.LightGray
+                            color = cs.onSurfaceVariant
                         )
                     }
                 }
@@ -339,8 +351,8 @@ fun EmailVerificationScreen(
                     .fillMaxWidth()
                     .height(48.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = HeroYellow),
-                border = androidx.compose.foundation.BorderStroke(1.dp, HeroYellow)
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = cs.secondary),
+                border = androidx.compose.foundation.BorderStroke(1.dp, cs.secondary)
             ) {
                 Icon(
                     imageVector = Icons.Default.OpenInNew,
@@ -432,8 +444,8 @@ fun EmailVerificationScreen(
                 },
                 enabled = !isChecking && !isResending && resendCooldown == 0,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = DarkSurfaceVariant,
-                    contentColor = if (resendCooldown == 0) Color.White else Color.Gray
+                    containerColor = cs.surfaceVariant,
+                    contentColor = if (resendCooldown == 0) cs.onSurface else cs.onSurfaceVariant
                 ),
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier
@@ -443,7 +455,7 @@ fun EmailVerificationScreen(
             ) {
                 if (isResending) {
                     CircularProgressIndicator(
-                        color = HeroYellow,
+                        color = cs.secondary,
                         modifier = Modifier.size(18.dp),
                         strokeWidth = 2.dp
                     )
@@ -453,7 +465,7 @@ fun EmailVerificationScreen(
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = null,
-                        tint = if (resendCooldown == 0) HeroYellow else Color.Gray,
+                        tint = if (resendCooldown == 0) cs.secondary else cs.onSurfaceVariant,
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -476,18 +488,19 @@ fun EmailVerificationScreen(
             ) {
                 Text(
                     text = "تريد استخدام حساب آخر؟ ",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = cs.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Text(
                     text = "تسجيل الدخول",
-                    color = HeroYellow,
+                    color = cs.secondary,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     modifier = Modifier.clickable { onNavigateLogin() }
                 )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
     }
 }

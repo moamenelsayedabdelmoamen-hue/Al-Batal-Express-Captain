@@ -8,8 +8,14 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [CaptainEntity::class, OrderEntity::class, ShiftEntity::class, DailyWalletEntity::class],
-    version = 13,
+    entities = [
+        CaptainEntity::class,
+        OrderEntity::class,
+        ShiftEntity::class,
+        DailyWalletEntity::class,
+        InboxMessageEntity::class
+    ],
+    version = 14,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -17,6 +23,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun orderDao(): OrderDao
     abstract fun shiftDao(): ShiftDao
     abstract fun dailyWalletDao(): DailyWalletDao
+    abstract fun inboxDao(): InboxDao
 
     companion object {
         private fun ensureColumnExists(
@@ -144,13 +151,42 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `inbox_messages` (
+                        `id` TEXT NOT NULL,
+                        `sourceMessageId` TEXT NOT NULL,
+                        `ownerCaptainUid` TEXT NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `body` TEXT NOT NULL,
+                        `imageUrl` TEXT NOT NULL,
+                        `sourceCollection` TEXT NOT NULL,
+                        `sourceDocPath` TEXT NOT NULL,
+                        `targetType` TEXT NOT NULL,
+                        `senderName` TEXT NOT NULL,
+                        `createdAtMs` INTEGER NOT NULL,
+                        `isRead` INTEGER NOT NULL,
+                        `readAtMs` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_inbox_messages_ownerCaptainUid` ON `inbox_messages` (`ownerCaptainUid`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_inbox_messages_createdAtMs` ON `inbox_messages` (`createdAtMs`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_inbox_messages_isRead` ON `inbox_messages` (`isRead`)")
+            }
+        }
+
         val ALL_MIGRATIONS: Array<Migration> = arrayOf(
             MIGRATION_7_8,
             MIGRATION_8_9,
             MIGRATION_9_10,
             MIGRATION_10_11,
             MIGRATION_11_12,
-            MIGRATION_12_13
+            MIGRATION_12_13,
+            MIGRATION_13_14
         )
 
         @Volatile

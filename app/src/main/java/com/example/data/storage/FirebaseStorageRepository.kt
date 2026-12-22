@@ -410,15 +410,15 @@ class FirebaseStorageRepository(
             )
         }
 
-        // Enforce client-side privacy boundary matching storage.rules for private documents
+        // Enforce client-side privacy boundary matching storage.rules for private captain folders
         if (cleanPath.startsWith("captains/")) {
             val segments = cleanPath.split("/")
             val targetCaptainId = segments.getOrNull(1).orEmpty()
             val subFolder = segments.getOrNull(2).orEmpty()
-            if (subFolder == "documents" && targetCaptainId != currentUid) {
+            if (subFolder in PRIVATE_CAPTAIN_SUBFOLDERS && targetCaptainId != currentUid) {
                 return@withContext Result.failure(
                     StorageUploadException(
-                        "غير مصرح: لا يمكنك الاطلاع على مستندات أو بطاقة كابتن آخر",
+                        "غير مصرح: لا يمكنك الاطلاع على مستندات أو إشعارات كابتن آخر",
                         UploadErrorKind.OWNERSHIP_VIOLATION,
                         false
                     )
@@ -831,6 +831,7 @@ class FirebaseStorageRepository(
         const val MAX_RAW_FILE_BYTES = 15L * 1024L * 1024L // 15 MB raw selection limit
         const val MAX_UPLOAD_COMPRESSED_BYTES = 10 * 1024 * 1024 // 10 MB Storage rule limit
         const val MAX_DOWNLOAD_BYTES = 10L * 1024L * 1024L
+        val PRIVATE_CAPTAIN_SUBFOLDERS = setOf("documents", "inbox", "notifications")
 
         val ALLOWED_RECEIPT_UPLOAD_STATUSES = setOf(
             OrderStatus.AT_STORE,

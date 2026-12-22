@@ -3,18 +3,20 @@ package com.example.notifications
 import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color as AndroidColor
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -47,7 +49,10 @@ class IncomingOrderActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         configureLockScreenAndWakeFlags()
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        )
 
         repository = CaptainRepository.getInstance(applicationContext)
 
@@ -83,7 +88,7 @@ class IncomingOrderActivity : ComponentActivity() {
                     modifier = Modifier
                         .fillMaxSize()
                         .background(DarkBackground.copy(alpha = 0.96f))
-                        .systemBarsPadding()
+                        .safeDrawingPadding()
                         .padding(horizontal = 16.dp, vertical = 20.dp),
                     contentAlignment = Alignment.Center
                 ) {

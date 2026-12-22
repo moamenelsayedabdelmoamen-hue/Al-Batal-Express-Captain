@@ -1,10 +1,13 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,367 +16,477 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import com.example.ui.icons.AccountBalanceWallet
-import com.example.ui.icons.ArrowDownward
-import com.example.ui.icons.ArrowUpward
-import com.example.ui.icons.CalendarMonth
-import com.example.ui.icons.History
-import com.example.ui.icons.LockClock
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.data.DailyWalletEntity
-import com.example.data.DailyWalletManager
-import com.example.data.OrderEntity
-import com.example.ui.theme.DarkBackground
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
+import com.example.data.WalletDailyLog
+import com.example.data.WalletOrderTransaction
+import com.example.data.WalletSummaryUiState
+import com.example.ui.icons.ArrowUpward
+import com.example.ui.icons.CalendarMonth
+import com.example.ui.icons.History
+import com.example.ui.icons.ReceiptLong
+import com.example.ui.icons.Today
 import com.example.ui.theme.ExpressRed
-import com.example.ui.theme.HeroYellow
+import com.example.ui.theme.ExpressRedLight
 import com.example.ui.theme.StatusOnlineGreen
-import java.util.Locale
+
+private const val WALLET_TAB_DAILY_LOG = 0
+private const val WALLET_TAB_ALL_TRANSACTIONS = 1
 
 @Composable
 fun WalletScreen(
-    totalEarnings: Double,
-    completedCount: Int,
-    completedOrders: List<OrderEntity> = emptyList(),
-    currentDayWalletBalance: Double = 0.0,
-    currentDayCompletedCount: Int = 0,
-    previousDayWalletBalance: Double = 0.0,
-    currentOperationalDayKey: String = DailyWalletManager.getOperationalDayKey(),
-    dailyWalletRecords: List<DailyWalletEntity> = emptyList(),
+    summary: WalletSummaryUiState,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
     onOpenDayInOrders: (String) -> Unit = {}
 ) {
-    val scrollState = rememberScrollState()
+    var selectedTab by remember { mutableIntStateOf(WALLET_TAB_DAILY_LOG) }
+    var selectedDayKeyForDetail by remember { mutableStateOf<String?>(null) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(DarkBackground)
-            .padding(18.dp)
-    ) {
-        Column(
+    val selectedDayLog = remember(selectedDayKeyForDetail, summary.dailyLogs) {
+        val key = selectedDayKeyForDetail ?: return@remember null
+        summary.dailyLogs.find { it.dateKey == key }
+            ?: WalletDailyLog(
+                dateKey = key,
+                displayTitleArabic = com.example.data.WalletAnalyticsEngine.formatDailyTitleArabic(
+                    dateKey = key,
+                    todayDateKey = summary.todayDateKey
+                ),
+                shortDateLabel = com.example.data.WalletAnalyticsEngine.formatShortDayMonth(key),
+                isToday = key == summary.todayDateKey,
+                totalEarnings = 0.0,
+                completedOrdersCount = 0,
+                orders = emptyList()
+            )
+    }
+
+    BackHandler(enabled = selectedDayLog != null) {
+        selectedDayKeyForDetail = null
+    }
+
+    val cs = MaterialTheme.colorScheme
+
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Box(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(scrollState)
+                .background(cs.background),
+            contentAlignment = Alignment.TopCenter
         ) {
-            Text(
-                text = "المحفظة والأرباح اليومية",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp
-                ),
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            Text(
-                text = "يتم ترحيل وتسجيل رصيد المحفظة يومياً عند الساعة 01:00 مساءً",
-                style = MaterialTheme.typography.bodySmall,
-                color = HeroYellow
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Primary Card: Today's Active Cycle Wallet (starts at 0 EGP at 1:00 PM)
-            Card(
+            LazyColumn(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("wallet_current_day_card"),
-                shape = RoundedCornerShape(22.dp),
-                colors = CardDefaults.cardColors(containerColor = ExpressRed)
+                    .fillMaxSize()
+                    .widthIn(max = 600.dp)
+                    .testTag("wallet_screen_list"),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(22.dp)
-                ) {
+                // Header
+                item(key = "wallet_header") {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "رصيد محفظة اليوم الحالي",
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
+                                text = "المحفظة",
+                                style = MaterialTheme.typography.headlineSmall.copy(
+                                    fontWeight = FontWeight.Black,
+                                    fontSize = 24.sp
+                                ),
+                                color = cs.onBackground
                             )
                             Text(
-                                text = DailyWalletManager.formatOperationalWindowArabic(currentOperationalDayKey),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color.White.copy(alpha = 0.85f)
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.Default.AccountBalanceWallet,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(30.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = "${formatAmount(currentDayWalletBalance)} ج.م",
-                        style = MaterialTheme.typography.headlineLarge.copy(
-                            fontWeight = FontWeight.Black,
-                            fontSize = 36.sp
-                        ),
-                        color = Color.White
-                    )
-
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Text(
-                        text = if (currentDayWalletBalance == 0.0) {
-                            "بدأت الدورة الجديدة برصيد 0 ج.م • بانتظار إتمام طلبات جديدة"
-                        } else {
-                            "تمت إضافة $currentDayCompletedCount طلبات مكتملة في دورة اليوم"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.9f)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Previous Day Recorded Balance + Cumulative Summary Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                val prevKey = DailyWalletManager.getPreviousOperationalDayKey(currentOperationalDayKey)
-                Card(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable { onOpenDayInOrders(prevKey) }
-                        .testTag("wallet_previous_day_card"),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = DarkSurface)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.LockClock,
-                                contentDescription = null,
-                                tint = HeroYellow,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "رصيد اليوم السابق",
+                                text = "الرصيد التراكمي وسجل الأرباح اليومية",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.Gray
+                                color = cs.onSurfaceVariant
                             )
                         }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "${formatAmount(previousDayWalletBalance)} ج.م",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = HeroYellow
-                        )
-                        Text(
-                            text = "مسجل 01:00 م",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.Gray
-                        )
-                    }
-                }
 
-                Card(
-                    modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = DarkSurface)
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(14.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.History,
-                                contentDescription = null,
-                                tint = StatusOnlineGreen,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "الإجمالي التراكمي",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = Color.Gray
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = "${formatAmount(totalEarnings)} ج.م",
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                            color = StatusOnlineGreen
-                        )
-                        Text(
-                            text = "$completedCount رحلة مكتملة",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.Gray
-                        )
-                    }
-                }
-            }
-
-            // Archived Daily Wallet Records Section
-            if (dailyWalletRecords.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(22.dp))
-                Text(
-                    text = "سجل ترحيل المحفظة اليومي (الساعة 01:00 م)",
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    dailyWalletRecords.take(10).forEach { record ->
-                        val isToday = record.dayKey == currentOperationalDayKey
-                        Card(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable { onOpenDayInOrders(record.dayKey) },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                        Surface(
+                            shape = CircleShape,
+                            color = cs.surface,
+                            border = BorderStroke(1.dp, cs.outline.copy(alpha = 0.7f))
                         ) {
-                            Row(
+                            IconButton(
+                                onClick = onRefresh,
+                                enabled = !isRefreshing,
                                 modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(14.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("wallet_refresh_button")
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(38.dp)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (isToday) StatusOnlineGreen.copy(alpha = 0.18f)
-                                                else HeroYellow.copy(alpha = 0.18f)
-                                            ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isToday) Icons.Default.CalendarMonth else Icons.Default.LockClock,
-                                            contentDescription = null,
-                                            tint = if (isToday) StatusOnlineGreen else HeroYellow,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column {
-                                        Text(
-                                            text = DailyWalletManager.formatOperationalDayArabic(
-                                                record.dayKey,
-                                                currentOperationalDayKey
-                                            ),
-                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                            color = Color.White
-                                        )
-                                        Text(
-                                            text = "${record.deliveredOrdersCount} طلبات مكتملة • ${if (record.isClosed) "مغلق ومسجل 1:00 م" else "نشط الآن"}",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = Color.Gray
-                                        )
-                                    }
+                                if (isRefreshing) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = ExpressRed
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.Refresh,
+                                        contentDescription = "تحديث بيانات المحفظة",
+                                        tint = cs.onSurface,
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                 }
-
-                                Text(
-                                    text = "${formatAmount(record.walletBalance)} ج.م",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
-                                    color = if (isToday) StatusOnlineGreen else HeroYellow
-                                )
                             }
                         }
                     }
                 }
+
+                // Primary Cumulative Wallet Balance Card
+                item(key = "wallet_hero") {
+                    WalletHeroBalanceCard(
+                        cumulativeBalance = summary.cumulativeBalance,
+                        totalCompletedOrders = summary.totalCompletedOrders
+                    )
+                }
+
+                // 3 Period Cards: Today, Week, Month
+                item(key = "wallet_period_stats") {
+                    WalletPeriodStatsRow(
+                        todayEarnings = summary.todayEarnings,
+                        todayCompletedOrders = summary.todayCompletedOrders,
+                        weekEarnings = summary.weekEarnings,
+                        weekCompletedOrders = summary.weekCompletedOrders,
+                        monthEarnings = summary.monthEarnings,
+                        monthCompletedOrders = summary.monthCompletedOrders
+                    )
+                }
+
+                // Last 7 Days Earnings Chart
+                item(key = "wallet_7day_chart") {
+                    WalletLast7DaysChartCard(
+                        chartPoints = summary.last7DaysChart,
+                        weekTotalEarnings = summary.weekEarnings,
+                        onSelectDateKey = { dateKey ->
+                            selectedDayKeyForDetail = dateKey
+                        }
+                    )
+                }
+
+                // Segmented Tabs: Daily Log vs All Transactions
+                item(key = "wallet_tabs") {
+                    WalletSegmentedTabs(
+                        selectedTab = selectedTab,
+                        dailyCount = summary.dailyLogs.size,
+                        transactionsCount = summary.allTransactions.size,
+                        onTabSelected = { selectedTab = it }
+                    )
+                }
+
+                if (selectedTab == WALLET_TAB_DAILY_LOG) {
+                    if (summary.dailyLogs.isEmpty()) {
+                        item(key = "wallet_daily_empty") {
+                            WalletEmptyStateCard(
+                                icon = Icons.Default.CalendarMonth,
+                                title = "لا يوجد سجل يومي حتى الآن",
+                                subtitle = "عند إتمام أول طلب ستظهر أرباح اليوم هنا تلقائياً"
+                            )
+                        }
+                    } else {
+                        items(
+                            items = summary.dailyLogs,
+                            key = { "daily_${it.dateKey}" }
+                        ) { dayLog ->
+                            WalletDailyLogCard(
+                                dayLog = dayLog,
+                                onClick = { selectedDayKeyForDetail = dayLog.dateKey }
+                            )
+                        }
+                    }
+                } else {
+                    if (summary.allTransactions.isEmpty()) {
+                        item(key = "wallet_tx_empty") {
+                            WalletEmptyStateCard(
+                                icon = Icons.Default.ReceiptLong,
+                                title = "لا توجد معاملات مكتملة حتى الآن",
+                                subtitle = "ستظهر هنا كل طلباتك المكتملة مع تاريخ ووقت التسليم والأجر المستحق"
+                            )
+                        }
+                    } else {
+                        items(
+                            items = summary.allTransactions,
+                            key = { "tx_${it.canonicalKey}" }
+                        ) { tx ->
+                            WalletTransactionCard(tx = tx)
+                        }
+                    }
+                }
+
+                item(key = "wallet_bottom_spacer") {
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
             }
 
-            Spacer(modifier = Modifier.height(22.dp))
-
-            // Recent Transactions List
-            Text(
-                text = "آخر المعاملات المالية",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onBackground
-            )
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            if (completedOrders.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    completedOrders.take(15).forEach { order ->
-                        TransactionRow(
-                            title = "إضافة أجرة توصيل طلب #${order.cleanOrderNumber}",
-                            amountText = "+ ${formatAmount(order.deliveryFee)} ج.م",
-                            isIncome = true
-                        )
-                    }
-                }
-            } else {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = DarkSurface)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "لا توجد معاملات مكتملة حتى الآن",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color.Gray
-                        )
-                    }
-                }
+            if (selectedDayLog != null) {
+                WalletDayDetailSheet(
+                    dayLog = selectedDayLog,
+                    onDismiss = { selectedDayKeyForDetail = null },
+                    onOpenDayInOrders = onOpenDayInOrders
+                )
             }
         }
     }
 }
 
-private fun formatAmount(value: Double): String {
-    return if (value % 1.0 == 0.0) {
-        value.toInt().toString()
-    } else {
-        String.format(Locale.US, "%.1f", value)
+@Composable
+private fun WalletSegmentedTabs(
+    selectedTab: Int,
+    dailyCount: Int,
+    transactionsCount: Int,
+    onTabSelected: (Int) -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        color = cs.surface,
+        border = BorderStroke(1.dp, cs.outline.copy(alpha = 0.7f))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            WalletTabButton(
+                title = "السجل اليومي",
+                count = dailyCount,
+                selected = selectedTab == WALLET_TAB_DAILY_LOG,
+                testTag = "wallet_tab_daily_log",
+                onClick = { onTabSelected(WALLET_TAB_DAILY_LOG) },
+                modifier = Modifier.weight(1f)
+            )
+            WalletTabButton(
+                title = "كل المعاملات",
+                count = transactionsCount,
+                selected = selectedTab == WALLET_TAB_ALL_TRANSACTIONS,
+                testTag = "wallet_tab_all_transactions",
+                onClick = { onTabSelected(WALLET_TAB_ALL_TRANSACTIONS) },
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 }
 
 @Composable
-private fun TransactionRow(title: String, amountText: String, isIncome: Boolean) {
+private fun WalletTabButton(
+    title: String,
+    count: Int,
+    selected: Boolean,
+    testTag: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        modifier = modifier
+            .height(48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .testTag(testTag),
+        shape = RoundedCornerShape(12.dp),
+        color = if (selected) ExpressRed else Color.Transparent
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 10.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                ),
+                color = if (selected) Color.White else cs.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = if (selected) Color.Black.copy(alpha = 0.25f) else cs.surfaceVariant
+            ) {
+                Text(
+                    text = count.toString(),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = if (selected) Color.White else cs.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WalletDailyLogCard(
+    dayLog: WalletDailyLog,
+    onClick: () -> Unit
+) {
+    val cs = MaterialTheme.colorScheme
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkSurface)
+        modifier = Modifier
+            .fillMaxWidth()
+            .minimumInteractiveComponentSize()
+            .clickable(onClick = onClick)
+            .testTag("wallet_daily_card_${dayLog.dateKey}"),
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (dayLog.isToday) ExpressRed.copy(alpha = 0.45f) else cs.outline.copy(alpha = 0.65f)
+        ),
+        colors = CardDefaults.cardColors(containerColor = cs.surface)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            if (dayLog.isToday) ExpressRed.copy(alpha = 0.16f)
+                            else cs.surfaceVariant
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (dayLog.isToday) Icons.Default.Today else Icons.Default.History,
+                        contentDescription = null,
+                        tint = if (dayLog.isToday) ExpressRedLight else StatusOnlineGreen,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = dayLog.displayTitleArabic,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                            color = cs.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (dayLog.isToday) {
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = ExpressRed.copy(alpha = 0.18f)
+                            ) {
+                                Text(
+                                    text = "نشط",
+                                    style = MaterialTheme.typography.labelSmall.copy(
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 10.sp
+                                    ),
+                                    color = ExpressRedLight,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(3.dp))
+
+                    Text(
+                        text = if (dayLog.completedOrdersCount == 0 && dayLog.isToday) {
+                            "يوم مالي جديد • 0 طلب مكتمل"
+                        } else {
+                            "${dayLog.completedOrdersCount} طلب مكتمل • اضغط لعرض الطلبات"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = cs.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(10.dp))
+
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = if (dayLog.totalEarnings > 0.0) {
+                        "+ ${formatWalletAmount(dayLog.totalEarnings)} ج.م"
+                    } else {
+                        "0 ج.م"
+                    },
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Black,
+                        fontSize = 16.sp
+                    ),
+                    color = if (dayLog.totalEarnings > 0.0) StatusOnlineGreen else cs.onSurfaceVariant
+                )
+                Text(
+                    text = "التفاصيل",
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = ExpressRedLight
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WalletTransactionCard(tx: WalletOrderTransaction) {
+    val cs = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("wallet_transaction_card_${tx.orderNumber}"),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, cs.outline.copy(alpha = 0.6f)),
+        colors = CardDefaults.cardColors(containerColor = cs.surface)
     ) {
         Row(
             modifier = Modifier
@@ -382,28 +495,108 @@ private fun TransactionRow(title: String, amountText: String, isIncome: Boolean)
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(40.dp)
                         .clip(CircleShape)
-                        .background(if (isIncome) StatusOnlineGreen.copy(alpha = 0.2f) else ExpressRed.copy(alpha = 0.2f)),
+                        .background(StatusOnlineGreen.copy(alpha = 0.16f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = if (isIncome) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
-                        contentDescription = null,
-                        tint = if (isIncome) StatusOnlineGreen else ExpressRed,
+                        imageVector = Icons.Default.ArrowUpward,
+                        contentDescription = "أرباح مضافة",
+                        tint = StatusOnlineGreen,
                         modifier = Modifier.size(20.dp)
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
-                Text(text = title, style = MaterialTheme.typography.bodyMedium, color = Color.White)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "أرباح توصيل طلب #${tx.orderNumber}",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
+                        color = cs.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (tx.storeName.isNotBlank()) {
+                        Text(
+                            text = tx.storeName,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = cs.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Text(
+                        text = tx.formattedDateTimeArabic,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = cs.onSurfaceVariant.copy(alpha = 0.78f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            Text(
+                text = "+ ${formatWalletAmount(tx.deliveryFee)} ج.م",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                color = StatusOnlineGreen
+            )
+        }
+    }
+}
+
+@Composable
+private fun WalletEmptyStateCard(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String
+) {
+    val cs = MaterialTheme.colorScheme
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, cs.outline.copy(alpha = 0.6f)),
+        colors = CardDefaults.cardColors(containerColor = cs.surface)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(cs.surfaceVariant),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = cs.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
+                )
             }
             Text(
-                text = amountText,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = if (isIncome) StatusOnlineGreen else ExpressRed
+                text = title,
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = cs.onSurface,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = cs.onSurfaceVariant,
+                textAlign = TextAlign.Center
             )
         }
     }

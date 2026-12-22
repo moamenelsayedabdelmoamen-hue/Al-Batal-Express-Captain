@@ -10,12 +10,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -74,9 +85,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.ui.components.rememberImageSourceLauncher
-import com.example.ui.theme.DarkBackground
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
 import com.example.ui.theme.ExpressRed
 import com.example.ui.theme.HeroYellow
 import com.example.ui.theme.StatusOnlineGreen
@@ -193,20 +201,24 @@ fun SignUpScreen(
     var vehicleDropdownExpanded by remember { mutableStateOf(false) }
     var selectedVehicle by remember { mutableStateOf(vehicleTypes[0]) }
 
+    val cs = MaterialTheme.colorScheme
     val scrollState = rememberScrollState()
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DarkBackground)
+            .background(cs.background)
+            .imePadding()
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
                 .verticalScroll(scrollState)
-                .padding(20.dp),
+                .padding(horizontal = 20.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars.union(WindowInsets.displayCutout)))
             Spacer(modifier = Modifier.height(16.dp))
 
             Row(
@@ -244,7 +256,7 @@ fun SignUpScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                colors = CardDefaults.cardColors(containerColor = cs.surface)
             ) {
                 Column(
                     modifier = Modifier
@@ -255,7 +267,7 @@ fun SignUpScreen(
                     Text(
                         text = "الصورة الشخصية للكابتن *",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = HeroYellow
+                        color = cs.secondary
                     )
 
                     Spacer(modifier = Modifier.height(14.dp))
@@ -316,7 +328,7 @@ fun SignUpScreen(
                                 .size(30.dp)
                                 .clip(CircleShape)
                                 .background(HeroYellow)
-                                .border(2.dp, DarkSurface, CircleShape)
+                                .border(2.dp, cs.surface, CircleShape)
                                 .clickable(enabled = !isLoading) {
                                     profileSourceLauncher.openSourceDialog()
                                 },
@@ -340,7 +352,7 @@ fun SignUpScreen(
                             "اضغط لالتقاط صورتك بالكاميرا أو اختيارها من المعرض 📷"
                         },
                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
-                        color = if (avatarUri.isNotBlank()) HeroYellow else Color.LightGray
+                        color = if (avatarUri.isNotBlank()) cs.secondary else cs.onSurfaceVariant
                     )
                 }
             }
@@ -351,7 +363,7 @@ fun SignUpScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                colors = CardDefaults.cardColors(containerColor = cs.surface)
             ) {
                 Column(
                     modifier = Modifier
@@ -361,7 +373,7 @@ fun SignUpScreen(
                     Text(
                         text = "الاسم الكامل *",
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = cs.onSurface
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     OutlinedTextField(
@@ -370,16 +382,18 @@ fun SignUpScreen(
                             fullName = it
                             errorMessage = null
                         },
-                        placeholder = { Text("مثال: أحمد محمد علي", color = Color.Gray) },
+                        placeholder = { Text("مثال: أحمد محمد علي", color = cs.onSurfaceVariant) },
                         leadingIcon = {
-                            Icon(Icons.Default.Person, contentDescription = null, tint = HeroYellow)
+                            Icon(Icons.Default.Person, contentDescription = null, tint = cs.secondary)
                         },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = ExpressRed,
-                            unfocusedBorderColor = DarkSurfaceVariant,
-                            focusedContainerColor = DarkSurfaceVariant,
-                            unfocusedContainerColor = DarkSurfaceVariant
+                            unfocusedBorderColor = cs.outline,
+                            focusedContainerColor = cs.surfaceVariant,
+                            unfocusedContainerColor = cs.surfaceVariant,
+                            focusedTextColor = cs.onSurface,
+                            unfocusedTextColor = cs.onSurface
                         ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -399,17 +413,19 @@ fun SignUpScreen(
                             phone = it
                             errorMessage = null
                         },
-                        placeholder = { Text("مثال: 01099887766", color = Color.Gray) },
+                        placeholder = { Text("مثال: 01099887766", color = cs.onSurfaceVariant) },
                         leadingIcon = {
-                            Icon(Icons.Default.Phone, contentDescription = null, tint = HeroYellow)
+                            Icon(Icons.Default.Phone, contentDescription = null, tint = cs.secondary)
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = ExpressRed,
-                            unfocusedBorderColor = DarkSurfaceVariant,
-                            focusedContainerColor = DarkSurfaceVariant,
-                            unfocusedContainerColor = DarkSurfaceVariant
+                            unfocusedBorderColor = cs.outline,
+                            focusedContainerColor = cs.surfaceVariant,
+                            unfocusedContainerColor = cs.surfaceVariant,
+                            focusedTextColor = cs.onSurface,
+                            unfocusedTextColor = cs.onSurface
                         ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -421,13 +437,13 @@ fun SignUpScreen(
                         Text(
                             text = "البريد الإلكتروني *",
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = cs.onSurface
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "(مطلوب لتأكيد وتفعيل الحساب)",
                             style = MaterialTheme.typography.labelSmall,
-                            color = HeroYellow
+                            color = cs.secondary
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
@@ -437,17 +453,19 @@ fun SignUpScreen(
                             email = it
                             errorMessage = null
                         },
-                        placeholder = { Text("مثال: captain@example.com", color = Color.Gray) },
+                        placeholder = { Text("مثال: captain@example.com", color = cs.onSurfaceVariant) },
                         leadingIcon = {
-                            Icon(Icons.Default.Email, contentDescription = null, tint = HeroYellow)
+                            Icon(Icons.Default.Email, contentDescription = null, tint = cs.secondary)
                         },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = ExpressRed,
-                            unfocusedBorderColor = DarkSurfaceVariant,
-                            focusedContainerColor = DarkSurfaceVariant,
-                            unfocusedContainerColor = DarkSurfaceVariant
+                            unfocusedBorderColor = cs.outline,
+                            focusedContainerColor = cs.surfaceVariant,
+                            unfocusedContainerColor = cs.surfaceVariant,
+                            focusedTextColor = cs.onSurface,
+                            unfocusedTextColor = cs.onSurface
                         ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -458,7 +476,7 @@ fun SignUpScreen(
                     Text(
                         text = "العنوان *",
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = cs.onSurface
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     OutlinedTextField(
@@ -467,16 +485,18 @@ fun SignUpScreen(
                             address = it
                             errorMessage = null
                         },
-                        placeholder = { Text("مثال: القاهرة - مدينة نصر", color = Color.Gray) },
+                        placeholder = { Text("مثال: القاهرة - مدينة نصر", color = cs.onSurfaceVariant) },
                         leadingIcon = {
-                            Icon(Icons.Default.LocationOn, contentDescription = null, tint = HeroYellow)
+                            Icon(Icons.Default.LocationOn, contentDescription = null, tint = cs.secondary)
                         },
                         singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = ExpressRed,
-                            unfocusedBorderColor = DarkSurfaceVariant,
-                            focusedContainerColor = DarkSurfaceVariant,
-                            unfocusedContainerColor = DarkSurfaceVariant
+                            unfocusedBorderColor = cs.outline,
+                            focusedContainerColor = cs.surfaceVariant,
+                            unfocusedContainerColor = cs.surfaceVariant,
+                            focusedTextColor = cs.onSurface,
+                            unfocusedTextColor = cs.onSurface
                         ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
@@ -490,13 +510,13 @@ fun SignUpScreen(
                         Text(
                             text = "كلمة المرور *",
                             style = MaterialTheme.typography.labelLarge,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = cs.onSurface
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = "(6 خانات على الأقل)",
                             style = MaterialTheme.typography.labelSmall,
-                            color = Color.Gray
+                            color = cs.onSurfaceVariant
                         )
                     }
                     Spacer(modifier = Modifier.height(6.dp))
@@ -506,16 +526,16 @@ fun SignUpScreen(
                             password = it
                             errorMessage = null
                         },
-                        placeholder = { Text("أدخل 6 أحرف أو أرقام على الأقل", color = Color.Gray) },
+                        placeholder = { Text("أدخل 6 أحرف أو أرقام على الأقل", color = cs.onSurfaceVariant) },
                         leadingIcon = {
-                            Icon(Icons.Default.Lock, contentDescription = null, tint = HeroYellow)
+                            Icon(Icons.Default.Lock, contentDescription = null, tint = cs.secondary)
                         },
                         trailingIcon = {
                             IconButton(onClick = { isPasswordVisible = !isPasswordVisible }) {
                                 Icon(
                                     imageVector = if (isPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                                     contentDescription = "إظهار أو إخفاء كلمة المرور",
-                                    tint = Color.Gray
+                                    tint = cs.onSurfaceVariant
                                 )
                             }
                         },
@@ -524,9 +544,11 @@ fun SignUpScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = ExpressRed,
-                            unfocusedBorderColor = DarkSurfaceVariant,
-                            focusedContainerColor = DarkSurfaceVariant,
-                            unfocusedContainerColor = DarkSurfaceVariant
+                            unfocusedBorderColor = cs.outline,
+                            focusedContainerColor = cs.surfaceVariant,
+                            unfocusedContainerColor = cs.surfaceVariant,
+                            focusedTextColor = cs.onSurface,
+                            unfocusedTextColor = cs.onSurface
                         ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -537,7 +559,7 @@ fun SignUpScreen(
                     Text(
                         text = "تأكيد كلمة المرور *",
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = cs.onSurface
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     OutlinedTextField(
@@ -546,16 +568,16 @@ fun SignUpScreen(
                             confirmPassword = it
                             errorMessage = null
                         },
-                        placeholder = { Text("أعد إدخال كلمة المرور للتأكيد", color = Color.Gray) },
+                        placeholder = { Text("أعد إدخال كلمة المرور للتأكيد", color = cs.onSurfaceVariant) },
                         leadingIcon = {
-                            Icon(Icons.Default.Lock, contentDescription = null, tint = HeroYellow)
+                            Icon(Icons.Default.Lock, contentDescription = null, tint = cs.secondary)
                         },
                         trailingIcon = {
                             IconButton(onClick = { isConfirmPasswordVisible = !isConfirmPasswordVisible }) {
                                 Icon(
                                     imageVector = if (isConfirmPasswordVisible) Icons.Default.Visibility else Icons.Default.VisibilityOff,
                                     contentDescription = "إظهار أو إخفاء التأكيد",
-                                    tint = Color.Gray
+                                    tint = cs.onSurfaceVariant
                                 )
                             }
                         },
@@ -564,9 +586,11 @@ fun SignUpScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = ExpressRed,
-                            unfocusedBorderColor = DarkSurfaceVariant,
-                            focusedContainerColor = DarkSurfaceVariant,
-                            unfocusedContainerColor = DarkSurfaceVariant
+                            unfocusedBorderColor = cs.outline,
+                            focusedContainerColor = cs.surfaceVariant,
+                            unfocusedContainerColor = cs.surfaceVariant,
+                            focusedTextColor = cs.onSurface,
+                            unfocusedTextColor = cs.onSurface
                         ),
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -577,7 +601,7 @@ fun SignUpScreen(
                     Text(
                         text = "مستندات البطاقة الشخصية (الوجه الأمامي والخلفي)",
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = HeroYellow
+                        color = cs.secondary
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -632,14 +656,16 @@ fun SignUpScreen(
                             onValueChange = {},
                             readOnly = true,
                             leadingIcon = {
-                                Icon(Icons.Default.TwoWheeler, contentDescription = null, tint = HeroYellow)
+                                Icon(Icons.Default.TwoWheeler, contentDescription = null, tint = cs.secondary)
                             },
                             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = vehicleDropdownExpanded) },
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = ExpressRed,
-                                unfocusedBorderColor = DarkSurfaceVariant,
-                                focusedContainerColor = DarkSurfaceVariant,
-                                unfocusedContainerColor = DarkSurfaceVariant
+                                unfocusedBorderColor = cs.outline,
+                                focusedContainerColor = cs.surfaceVariant,
+                                unfocusedContainerColor = cs.surfaceVariant,
+                                focusedTextColor = cs.onSurface,
+                                unfocusedTextColor = cs.onSurface
                             ),
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier
@@ -649,11 +675,11 @@ fun SignUpScreen(
                         ExposedDropdownMenu(
                             expanded = vehicleDropdownExpanded,
                             onDismissRequest = { vehicleDropdownExpanded = false },
-                            modifier = Modifier.background(DarkSurfaceVariant)
+                            modifier = Modifier.background(cs.surface)
                         ) {
                             vehicleTypes.forEach { vehicle ->
                                 DropdownMenuItem(
-                                    text = { Text(vehicle, color = Color.White) },
+                                    text = { Text(vehicle, color = cs.onSurface) },
                                     onClick = {
                                         selectedVehicle = vehicle
                                         vehicleDropdownExpanded = false
@@ -791,13 +817,14 @@ fun SignUpScreen(
                 )
                 Text(
                     text = "تسجيل الدخول",
-                    color = HeroYellow,
+                    color = cs.secondary,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     modifier = Modifier.clickable { onNavigateLogin() }
                 )
             }
 
             Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
     }
 }
@@ -811,16 +838,17 @@ private fun DocumentUploadItem(
     testTag: String,
     onPickClick: () -> Unit
 ) {
+    val cs = MaterialTheme.colorScheme
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .clickable { onPickClick() }
             .testTag(testTag),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant),
+        colors = CardDefaults.cardColors(containerColor = cs.surfaceVariant),
         border = BorderStroke(
             1.dp,
-            if (currentUri.isNotBlank()) StatusOnlineGreen else DarkSurfaceVariant
+            if (currentUri.isNotBlank()) StatusOnlineGreen else cs.outline.copy(alpha = 0.5f)
         )
     ) {
         Row(
@@ -843,13 +871,13 @@ private fun DocumentUploadItem(
                     modifier = Modifier
                         .size(52.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0xFF262A35)),
+                        .background(cs.surface),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = icon,
                         contentDescription = null,
-                        tint = HeroYellow,
+                        tint = cs.secondary,
                         modifier = Modifier.size(26.dp)
                     )
                 }
@@ -861,19 +889,19 @@ private fun DocumentUploadItem(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White
+                    color = cs.onSurface
                 )
                 Text(
                     text = if (currentUri.isNotBlank()) "✓ معاينة جاهزة (اضغط للاستبدال)" else subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (currentUri.isNotBlank()) StatusOnlineGreen else Color.Gray
+                    color = if (currentUri.isNotBlank()) StatusOnlineGreen else cs.onSurfaceVariant
                 )
             }
 
             Icon(
                 imageVector = if (currentUri.isNotBlank()) Icons.Default.CheckCircle else Icons.Default.AddAPhoto,
                 contentDescription = "رفع",
-                tint = if (currentUri.isNotBlank()) StatusOnlineGreen else HeroYellow,
+                tint = if (currentUri.isNotBlank()) StatusOnlineGreen else cs.secondary,
                 modifier = Modifier.size(22.dp)
             )
         }

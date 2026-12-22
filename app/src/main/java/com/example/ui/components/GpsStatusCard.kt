@@ -46,8 +46,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.location.GpsStatus
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
 import com.example.ui.theme.ExpressRed
 import com.example.ui.theme.HeroYellow
 import com.example.ui.theme.StatusOnlineGreen
@@ -61,6 +59,7 @@ fun GpsStatusCard(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val cs = MaterialTheme.colorScheme
 
     Card(
         modifier = modifier
@@ -70,15 +69,15 @@ fun GpsStatusCard(
                 if (isOnline) {
                     when (gpsStatus) {
                         is GpsStatus.Active -> StatusOnlineGreen.copy(alpha = 0.5f)
-                        is GpsStatus.Connecting -> HeroYellow.copy(alpha = 0.5f)
+                        is GpsStatus.Connecting -> cs.secondary.copy(alpha = 0.5f)
                         is GpsStatus.GpsDisabled, is GpsStatus.PermissionDenied -> ExpressRed.copy(alpha = 0.8f)
-                        else -> Color.Gray.copy(alpha = 0.3f)
+                        else -> cs.outline
                     }
-                } else Color.Gray.copy(alpha = 0.2f),
+                } else cs.outline,
                 RoundedCornerShape(18.dp)
             ),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = DarkSurface)
+        colors = CardDefaults.cardColors(containerColor = cs.surface)
     ) {
         Column(
             modifier = Modifier
@@ -100,10 +99,10 @@ fun GpsStatusCard(
                                 if (isOnline) {
                                     when (gpsStatus) {
                                         is GpsStatus.Active -> StatusOnlineGreen.copy(alpha = 0.2f)
-                                        is GpsStatus.Connecting -> HeroYellow.copy(alpha = 0.2f)
+                                        is GpsStatus.Connecting -> cs.secondary.copy(alpha = 0.2f)
                                         else -> ExpressRed.copy(alpha = 0.2f)
                                     }
-                                } else DarkSurfaceVariant
+                                } else cs.surfaceVariant
                             ),
                         contentAlignment = Alignment.Center
                     ) {
@@ -119,10 +118,10 @@ fun GpsStatusCard(
                             tint = if (isOnline) {
                                 when (gpsStatus) {
                                     is GpsStatus.Active -> StatusOnlineGreen
-                                    is GpsStatus.Connecting -> HeroYellow
+                                    is GpsStatus.Connecting -> cs.secondary
                                     else -> ExpressRed
                                 }
-                            } else Color.Gray,
+                            } else cs.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -133,7 +132,7 @@ fun GpsStatusCard(
                         Text(
                             text = "نظام التتبع المباشر GPS",
                             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
+                            color = cs.onSurface
                         )
                         Text(
                             text = if (isOnline) {
@@ -151,10 +150,10 @@ fun GpsStatusCard(
                             color = if (isOnline) {
                                 when (gpsStatus) {
                                     is GpsStatus.Active -> StatusOnlineGreen
-                                    is GpsStatus.Connecting -> HeroYellow
+                                    is GpsStatus.Connecting -> cs.secondary
                                     else -> ExpressRed
                                 }
-                            } else Color.Gray
+                            } else cs.onSurfaceVariant
                         )
                     }
                 }
@@ -165,7 +164,7 @@ fun GpsStatusCard(
                         .clip(RoundedCornerShape(8.dp))
                         .background(
                             if (isOnline && gpsStatus is GpsStatus.Active) StatusOnlineGreen.copy(alpha = 0.15f)
-                            else DarkSurfaceVariant
+                            else cs.surfaceVariant
                         )
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 ) {
@@ -174,7 +173,7 @@ fun GpsStatusCard(
                             CircularProgressIndicator(
                                 modifier = Modifier.size(12.dp),
                                 strokeWidth = 2.dp,
-                                color = HeroYellow
+                                color = cs.secondary
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                         } else {
@@ -184,8 +183,8 @@ fun GpsStatusCard(
                                     .clip(CircleShape)
                                     .background(
                                         if (isOnline && gpsStatus is GpsStatus.Active) StatusOnlineGreen
-                                        else if (isOnline && gpsStatus is GpsStatus.Connecting) HeroYellow
-                                        else Color.Gray
+                                        else if (isOnline && gpsStatus is GpsStatus.Connecting) cs.secondary
+                                        else cs.onSurfaceVariant
                                     )
                             )
                             Spacer(modifier = Modifier.width(4.dp))
@@ -200,8 +199,8 @@ fun GpsStatusCard(
                             } else "OFFLINE",
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                             color = if (isOnline && gpsStatus is GpsStatus.Active) StatusOnlineGreen
-                            else if (isOnline && gpsStatus is GpsStatus.Connecting) HeroYellow
-                            else Color.LightGray
+                            else if (isOnline && gpsStatus is GpsStatus.Connecting) cs.secondary
+                            else cs.onSurfaceVariant
                         )
                     }
                 }
@@ -217,32 +216,32 @@ fun GpsStatusCard(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(DarkSurfaceVariant, RoundedCornerShape(12.dp))
+                                .background(cs.surfaceVariant, RoundedCornerShape(12.dp))
                                 .padding(10.dp),
                             horizontalArrangement = Arrangement.SpaceAround
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("خط العرض (Lat)", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                Text("خط العرض (Lat)", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                                 Text(
                                     String.format("%.5f", loc.latitude),
                                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White
+                                    color = cs.onSurface
                                 )
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("خط الطول (Lng)", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                Text("خط الطول (Lng)", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                                 Text(
                                     String.format("%.5f", loc.longitude),
                                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White
+                                    color = cs.onSurface
                                 )
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("الدقة (±متر)", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
+                                Text("الدقة (±متر)", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                                 Text(
                                     "${loc.accuracy.toInt()} م",
                                     style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                    color = HeroYellow
+                                    color = cs.secondary
                                 )
                             }
                         }
@@ -259,7 +258,7 @@ fun GpsStatusCard(
                             Text(
                                 text = "موقعك متاح للوحة تحكم المشرف ونظام توجيه أقرب كابتن تلقائياً",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color.LightGray
+                                color = cs.onSurfaceVariant
                             )
                         }
                     }
@@ -281,14 +280,14 @@ fun GpsStatusCard(
                                     Text(
                                         "خدمة تحديد الموقع (GPS) مقفلة بجهازك",
                                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                        color = Color.White
+                                        color = cs.onSurface
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     "لن يتم إرسال أي رحلات إليك حتى تفعيل الـ GPS من إعدادات الهاتف.",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color.LightGray
+                                    color = cs.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))
                                 Button(
@@ -296,7 +295,7 @@ fun GpsStatusCard(
                                         val intent = Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
                                         context.startActivity(intent)
                                     },
-                                    colors = ButtonDefaults.buttonColors(containerColor = ExpressRed),
+                                    colors = ButtonDefaults.buttonColors(containerColor = ExpressRed, contentColor = Color.White),
                                     shape = RoundedCornerShape(10.dp),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
@@ -325,14 +324,14 @@ fun GpsStatusCard(
                                     Text(
                                         "إذن استخدام الموقع الجغرافي غير مفعل",
                                         style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Bold),
-                                        color = Color.White
+                                        color = cs.onSurface
                                     )
                                 }
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text(
                                     "يتطلب تطبيق كابتن البطل إكسبريس إذن الموقع الدقيق للعمل بشكل سليم.",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = Color.LightGray
+                                    color = cs.onSurfaceVariant
                                 )
                                 Spacer(modifier = Modifier.height(10.dp))
                                 Button(
@@ -351,20 +350,20 @@ fun GpsStatusCard(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(DarkSurfaceVariant, RoundedCornerShape(10.dp))
+                                .background(cs.surfaceVariant, RoundedCornerShape(10.dp))
                                 .padding(10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(18.dp),
                                 strokeWidth = 2.dp,
-                                color = HeroYellow
+                                color = cs.secondary
                             )
                             Spacer(modifier = Modifier.width(10.dp))
                             Text(
                                 "جاري الحصول على إحداثيات دقيقة من الأقمار الصناعية...",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.White
+                                color = cs.onSurface
                             )
                         }
                     }
@@ -376,7 +375,7 @@ fun GpsStatusCard(
                 Text(
                     text = "قم بتفعيل وضع (متصل) بالأعلى لبدء بث موقعك واستقبال أقرب الطلبات والمطاعم إليك.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray
+                    color = cs.onSurfaceVariant
                 )
             }
         }

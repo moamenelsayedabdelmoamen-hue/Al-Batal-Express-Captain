@@ -61,10 +61,7 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.example.data.OrderEntity
 import com.example.notifications.CaptainNotificationManager
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
 import com.example.ui.theme.ExpressRed
-import com.example.ui.theme.HeroYellow
 import com.example.ui.theme.StatusOnlineGreen
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -168,13 +165,14 @@ fun IncomingOrderOfferCardContent(
     val countdownFormatted = String.format(Locale.US, "%02d:%02d", minutes, seconds)
     val progress = (remainingSeconds.toFloat() / totalSeconds.toFloat()).coerceIn(0f, 1f)
 
+    val cs = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(26.dp),
-        color = DarkSurface,
+        color = cs.surface,
         tonalElevation = 16.dp,
         modifier = modifier
             .fillMaxWidth()
-            .border(2.dp, if (isExpired) Color.Gray else ExpressRed, RoundedCornerShape(26.dp))
+            .border(2.dp, if (isExpired) cs.outline else ExpressRed, RoundedCornerShape(26.dp))
     ) {
         Column(
             modifier = Modifier
@@ -188,7 +186,7 @@ fun IncomingOrderOfferCardContent(
                 modifier = Modifier
                     .scale(if (isExpired) 1f else pulseScale)
                     .size(60.dp)
-                    .background(if (isExpired) Color.Gray else ExpressRed, CircleShape),
+                    .background(if (isExpired) cs.outline else ExpressRed, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -207,13 +205,13 @@ fun IncomingOrderOfferCardContent(
                     fontWeight = FontWeight.Black,
                     fontSize = 20.sp
                 ),
-                color = if (isExpired) Color.LightGray else ExpressRed
+                color = if (isExpired) cs.onSurfaceVariant else ExpressRed
             )
 
             Text(
                 text = "منظومة البطل إكسبريس الذكية للإسناد",
                 style = MaterialTheme.typography.bodySmall,
-                color = HeroYellow
+                color = cs.secondary
             )
 
             if (order.cleanOrderNumber.isNotBlank()) {
@@ -221,7 +219,7 @@ fun IncomingOrderOfferCardContent(
                 Text(
                     text = "رقم الطلب: #${order.cleanOrderNumber}",
                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = Color.LightGray,
+                    color = cs.onSurfaceVariant,
                     modifier = Modifier.testTag("incoming_order_number_text")
                 )
             }
@@ -240,7 +238,7 @@ fun IncomingOrderOfferCardContent(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = if (isExpired) ExpressRed.copy(alpha = 0.15f) else DarkSurfaceVariant
+                    containerColor = if (isExpired) ExpressRed.copy(alpha = 0.15f) else cs.surfaceVariant
                 ),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -258,14 +256,14 @@ fun IncomingOrderOfferCardContent(
                             Icon(
                                 imageVector = Icons.Default.AccessTime,
                                 contentDescription = null,
-                                tint = if (isExpired) ExpressRed else HeroYellow,
+                                tint = if (isExpired) ExpressRed else cs.secondary,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = if (isExpired) "حالة العرض:" else "الوقت المتبقي للقبول:",
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.LightGray
+                                color = cs.onSurfaceVariant
                             )
                         }
                         Text(
@@ -274,7 +272,7 @@ fun IncomingOrderOfferCardContent(
                                 fontWeight = FontWeight.Black,
                                 fontSize = 18.sp
                             ),
-                            color = if (isExpired || remainingSeconds <= 10) ExpressRed else HeroYellow,
+                            color = if (isExpired || remainingSeconds <= 10) ExpressRed else cs.secondary,
                             modifier = Modifier.testTag("incoming_order_timer_text")
                         )
                     }
@@ -288,7 +286,7 @@ fun IncomingOrderOfferCardContent(
                             .height(6.dp)
                             .clip(RoundedCornerShape(3.dp)),
                         color = if (remainingSeconds <= 10) ExpressRed else StatusOnlineGreen,
-                        trackColor = Color.DarkGray
+                        trackColor = cs.outline
                     )
                 }
             }
@@ -343,7 +341,7 @@ fun IncomingOrderOfferCardContent(
                             .padding(10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("أجرة التوصيل", style = MaterialTheme.typography.labelSmall, color = Color.LightGray)
+                        Text("أجرة التوصيل", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                         Text(
                             text = "${order.deliveryFee.toInt()} ج.م",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
@@ -357,8 +355,8 @@ fun IncomingOrderOfferCardContent(
 
                     Card(
                         modifier = Modifier.weight(1f),
-                        colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant),
-                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.18f)),
+                        colors = CardDefaults.cardColors(containerColor = cs.surfaceVariant),
+                        border = BorderStroke(1.dp, cs.outline),
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Column(
@@ -367,11 +365,11 @@ fun IncomingOrderOfferCardContent(
                                 .padding(10.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text("قيمة الطلب", style = MaterialTheme.typography.labelSmall, color = Color.LightGray)
+                            Text("قيمة الطلب", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                             Text(
                                 text = "${order.orderTotalAmount.toInt()} ج.م",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White,
+                                color = cs.onSurface,
                                 modifier = Modifier.testTag("incoming_order_total_text")
                             )
                         }
@@ -382,8 +380,8 @@ fun IncomingOrderOfferCardContent(
 
                 Card(
                     modifier = Modifier.weight(1f),
-                    colors = CardDefaults.cardColors(containerColor = HeroYellow.copy(alpha = 0.15f)),
-                    border = BorderStroke(1.dp, HeroYellow.copy(alpha = 0.5f)),
+                    colors = CardDefaults.cardColors(containerColor = cs.secondary.copy(alpha = 0.15f)),
+                    border = BorderStroke(1.dp, cs.secondary.copy(alpha = 0.5f)),
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Column(
@@ -392,11 +390,11 @@ fun IncomingOrderOfferCardContent(
                             .padding(10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Text("المسافة والوقت", style = MaterialTheme.typography.labelSmall, color = Color.LightGray)
+                        Text("المسافة والوقت", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                         Text(
                             text = "${order.distanceKm} كم • ${order.etaMinutes} د",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = HeroYellow
+                            color = cs.secondary
                         )
                     }
                 }
@@ -407,7 +405,7 @@ fun IncomingOrderOfferCardContent(
             // Merchant & Customer Location Details
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = DarkSurfaceVariant),
+                colors = CardDefaults.cardColors(containerColor = cs.surfaceVariant),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Column(
@@ -429,13 +427,13 @@ fun IncomingOrderOfferCardContent(
                             Box(
                                 modifier = Modifier
                                     .size(36.dp)
-                                    .background(HeroYellow.copy(alpha = 0.2f), CircleShape),
+                                    .background(cs.secondary.copy(alpha = 0.2f), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Restaurant,
                                     contentDescription = null,
-                                    tint = HeroYellow,
+                                    tint = cs.secondary,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -446,13 +444,13 @@ fun IncomingOrderOfferCardContent(
                             Text(
                                 text = "التاجر: ${order.storeName}",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
+                                color = cs.onSurface
                             )
                             if (order.storePhone.isNotBlank()) {
                                 Text(
                                     text = "الهاتف: ${order.storePhone}",
                                     style = MaterialTheme.typography.labelSmall,
-                                    color = HeroYellow
+                                    color = cs.secondary
                                 )
                             }
                         }
@@ -462,7 +460,7 @@ fun IncomingOrderOfferCardContent(
                     Text(
                         text = "📍 موقع الاستلام: ${order.pickupAddress.ifBlank { "مقر التاجر" }}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.LightGray
+                        color = cs.onSurfaceVariant
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -479,12 +477,12 @@ fun IncomingOrderOfferCardContent(
                             Text(
                                 text = "منطقة التسليم: ${order.deliveryAddress}",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
+                                color = cs.onSurface
                             )
                             Text(
                                 text = "العميل: ${order.customerName}",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color.Gray
+                                color = cs.onSurfaceVariant
                             )
                         }
                     }
@@ -494,7 +492,7 @@ fun IncomingOrderOfferCardContent(
                         Text(
                             text = "محتوى الطلب: ${order.itemsSummary}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = HeroYellow
+                            color = cs.secondary
                         )
                     }
                 }
@@ -517,7 +515,7 @@ fun IncomingOrderOfferCardContent(
                     .testTag("incoming_order_accept_button"),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = ExpressRed,
-                    disabledContainerColor = Color.DarkGray
+                    disabledContainerColor = cs.outline
                 ),
                 shape = RoundedCornerShape(14.dp)
             ) {

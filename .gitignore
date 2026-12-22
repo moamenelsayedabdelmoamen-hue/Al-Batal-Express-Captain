@@ -10,6 +10,8 @@
 /.idea/assetWizardSettings.xml
 .DS_Store
 /build
+/app/build
+/.build-outputs
 /captures
 .externalNativeBuild
 .cxx
@@ -20,7 +22,6 @@ debug.keystore
 node_modules
 
 # Secrets and generated files that must never be committed
-google-services.json
 *.keystore
 *.jks
 *.keystore.base64

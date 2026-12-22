@@ -15,10 +15,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -31,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -50,6 +58,7 @@ import com.example.ui.components.LocalStorageRepository
 import com.example.ui.screens.AccountApprovalScreen
 import com.example.ui.screens.DashboardScreen
 import com.example.ui.screens.EmailVerificationScreen
+import com.example.ui.screens.InboxScreen
 import com.example.ui.screens.LoginScreen
 import com.example.ui.screens.OrdersScreen
 import com.example.ui.screens.ProfileScreen
@@ -58,7 +67,7 @@ import com.example.ui.screens.SignUpScreen
 import com.example.ui.screens.SplashScreen
 import com.example.ui.screens.SplashVideoPlaybackMode
 import com.example.ui.screens.WalletScreen
-import com.example.ui.theme.DarkSurface
+import com.example.ui.theme.AppThemePreferences
 import com.example.ui.theme.ExpressRed
 
 sealed class ScreenRoute(val route: String) {
@@ -91,14 +100,15 @@ fun CaptainBottomNavigationBar(
     onTabSelected: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val cs = MaterialTheme.colorScheme
     NavigationBar(
         modifier = modifier.testTag("captain_bottom_navigation_bar"),
-        containerColor = DarkSurface,
-        contentColor = Color.White
+        containerColor = cs.surface,
+        contentColor = cs.onSurface
     ) {
         bottomNavItems.forEach { item ->
             val isSelected = selectedTabIndex == item.index
-            val activeTint = if (isSelected) ExpressRed else Color.Gray
+            val activeTint = if (isSelected) ExpressRed else cs.onSurfaceVariant
             NavigationBarItem(
                 modifier = Modifier.testTag(item.testTag),
                 selected = isSelected,
@@ -126,8 +136,8 @@ fun CaptainBottomNavigationBar(
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = ExpressRed,
                     selectedTextColor = ExpressRed,
-                    unselectedIconColor = Color.Gray,
-                    unselectedTextColor = Color.Gray,
+                    unselectedIconColor = cs.onSurfaceVariant,
+                    unselectedTextColor = cs.onSurfaceVariant,
                     indicatorColor = ExpressRed.copy(alpha = 0.14f)
                 )
             )
@@ -143,12 +153,19 @@ fun AppNavigation(
     val context = LocalContext.current
     val currentRoute by viewModel.currentRoute.collectAsStateWithLifecycle()
     val pendingNavigateTab by viewModel.pendingNavigateTab.collectAsStateWithLifecycle()
+    val pendingOpenInbox by viewModel.pendingOpenInbox.collectAsStateWithLifecycle()
     var selectedBottomTab by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(pendingNavigateTab) {
         pendingNavigateTab?.let { targetTab ->
             selectedBottomTab = targetTab
             viewModel.consumePendingNavigateTab()
+        }
+    }
+
+    LaunchedEffect(pendingOpenInbox) {
+        if (pendingOpenInbox) {
+            selectedBottomTab = 4
         }
     }
 
@@ -182,13 +199,16 @@ fun AppNavigation(
     ) { _ -> }
 
     LaunchedEffect(currentRoute) {
-        if (currentRoute == ScreenRoute.Main.route && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val granted = ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-            if (!granted) {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        if (currentRoute == ScreenRoute.Main.route) {
+            viewModel.refreshInbox(forceServer = false)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                val granted = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+                if (!granted) {
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             }
         }
     }
@@ -390,6 +410,8 @@ fun AppNavigation(
                 }
                 Scaffold(
                     modifier = Modifier.fillMaxSize(),
+                    containerColor = MaterialTheme.colorScheme.background,
+                    contentWindowInsets = WindowInsets.safeDrawing.exclude(WindowInsets.ime),
                     bottomBar = {
                         CaptainBottomNavigationBar(
                             selectedTabIndex = selectedBottomTab,
@@ -406,6 +428,8 @@ fun AppNavigation(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(innerPadding)
+                            .consumeWindowInsets(innerPadding)
+                            .imePadding()
                     ) {
                         when (selectedBottomTab) {
                             0 -> DashboardTabRoute(
@@ -424,6 +448,9 @@ fun AppNavigation(
                             )
                             4 -> ProfileTabRoute(
                                 viewModel = viewModel,
+                                openInboxSignal = pendingOpenInbox,
+                                onConsumeOpenInboxSignal = { viewModel.consumePendingOpenInbox() },
+                                onNavigateToShifts = { selectedBottomTab = 2 },
                                 onLoggedOut = {
                                     selectedBottomTab = 0
                                     viewModel.navigateTo(ScreenRoute.Login.route)
@@ -558,27 +585,17 @@ private fun WalletTabRoute(
     viewModel: CaptainViewModel,
     onOpenDayInOrders: (String) -> Unit
 ) {
-    val totalEarnings by viewModel.totalEarnings.collectAsStateWithLifecycle()
-    val completedCount by viewModel.completedCount.collectAsStateWithLifecycle()
-    val captainHistoryOrders by viewModel.captainHistoryOrders.collectAsStateWithLifecycle()
-    val deliveredOrders = remember(captainHistoryOrders) {
-        captainHistoryOrders.filter { it.status == OrderStatus.DELIVERED }
+    val walletSummary by viewModel.walletSummary.collectAsStateWithLifecycle()
+    val isRefreshingWallet by viewModel.isRefreshingWallet.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        viewModel.refreshWalletHistory(forceRefresh = false)
     }
-    val currentDayWalletBalance by viewModel.currentDayWalletBalance.collectAsStateWithLifecycle()
-    val currentDayCompletedCount by viewModel.currentDayCompletedCount.collectAsStateWithLifecycle()
-    val previousDayWalletBalance by viewModel.previousDayWalletBalance.collectAsStateWithLifecycle()
-    val currentOperationalDayKey by viewModel.currentOperationalDayKey.collectAsStateWithLifecycle()
-    val dailyWalletRecords by viewModel.dailyWalletRecords.collectAsStateWithLifecycle()
 
     WalletScreen(
-        totalEarnings = totalEarnings,
-        completedCount = completedCount,
-        completedOrders = deliveredOrders,
-        currentDayWalletBalance = currentDayWalletBalance,
-        currentDayCompletedCount = currentDayCompletedCount,
-        previousDayWalletBalance = previousDayWalletBalance,
-        currentOperationalDayKey = currentOperationalDayKey,
-        dailyWalletRecords = dailyWalletRecords,
+        summary = walletSummary,
+        isRefreshing = isRefreshingWallet,
+        onRefresh = { viewModel.refreshWalletHistory(forceRefresh = true) },
         onOpenDayInOrders = onOpenDayInOrders
     )
 }
@@ -586,44 +603,105 @@ private fun WalletTabRoute(
 @Composable
 private fun ProfileTabRoute(
     viewModel: CaptainViewModel,
+    openInboxSignal: Boolean = false,
+    onConsumeOpenInboxSignal: () -> Unit = {},
+    onNavigateToShifts: () -> Unit,
     onLoggedOut: () -> Unit
 ) {
+    val context = LocalContext.current
     val captain by viewModel.captainState.collectAsStateWithLifecycle()
+    val shiftStatus by viewModel.shiftStatus.collectAsStateWithLifecycle()
+    val accountApproval by viewModel.accountApprovalState.collectAsStateWithLifecycle()
+    val completedCount by viewModel.completedCount.collectAsStateWithLifecycle()
+    val totalEarnings by viewModel.totalEarnings.collectAsStateWithLifecycle()
+    val captainHistoryOrders by viewModel.captainHistoryOrders.collectAsStateWithLifecycle()
+    val inboxMessages by viewModel.inboxMessages.collectAsStateWithLifecycle()
+    val unreadInboxCount by viewModel.unreadInboxCount.collectAsStateWithLifecycle()
+    val isSyncingInbox by viewModel.isSyncingInbox.collectAsStateWithLifecycle()
+    val inboxError by viewModel.inboxError.collectAsStateWithLifecycle()
+    val isDarkTheme by AppThemePreferences.isDarkTheme.collectAsStateWithLifecycle()
     val profileUploadState by viewModel.profileUploadState.collectAsStateWithLifecycle()
     val idFrontUploadState by viewModel.idFrontUploadState.collectAsStateWithLifecycle()
     val idBackUploadState by viewModel.idBackUploadState.collectAsStateWithLifecycle()
     val licenseUploadState by viewModel.licenseUploadState.collectAsStateWithLifecycle()
+    var showInboxScreen by rememberSaveable { mutableStateOf(false) }
 
-    ProfileScreen(
-        captain = captain,
-        profileUploadState = profileUploadState,
-        idFrontUploadState = idFrontUploadState,
-        idBackUploadState = idBackUploadState,
-        licenseUploadState = licenseUploadState,
-        onUploadProfilePhoto = { uri, onDone ->
-            viewModel.uploadCaptainProfilePhoto(uri, onDone)
-        },
-        onUploadIdFront = { uri, onDone ->
-            viewModel.uploadCaptainIdFront(uri, onDone)
-        },
-        onUploadIdBack = { uri, onDone ->
-            viewModel.uploadCaptainIdBack(uri, onDone)
-        },
-        onUploadLicensePhoto = { uri, onDone ->
-            viewModel.uploadCaptainLicensePhoto(uri, onDone)
-        },
-        onResetProfileUploadState = { viewModel.resetProfileUploadState() },
-        onResetIdFrontUploadState = { viewModel.resetIdFrontUploadState() },
-        onResetIdBackUploadState = { viewModel.resetIdBackUploadState() },
-        onResetLicenseUploadState = { viewModel.resetLicenseUploadState() },
-        onSaveProfile = { name, phone, email, vehicle, plate, avatarUri ->
-            viewModel.updateProfileInfo(name, phone, email, vehicle, plate, avatarUri)
-        },
-        onSaveProfileDetails = { name, phone, email, address, vehicle, plate, avatarUri ->
-            viewModel.updateProfileInfo(name, phone, email, vehicle, plate, avatarUri, address)
-        },
-        onLogout = {
-            viewModel.logout(onLoggedOut)
+    LaunchedEffect(openInboxSignal) {
+        if (openInboxSignal) {
+            showInboxScreen = true
+            onConsumeOpenInboxSignal()
         }
-    )
+    }
+
+    LaunchedEffect(showInboxScreen) {
+        viewModel.refreshInbox(forceServer = showInboxScreen)
+    }
+
+    val completionRatePercent = remember(captainHistoryOrders) {
+        val delivered = captainHistoryOrders.count { it.status == OrderStatus.DELIVERED }
+        val cancelled = captainHistoryOrders.count { it.status == OrderStatus.CANCELLED }
+        val finished = delivered + cancelled
+        if (finished > 0) ((delivered * 100.0) / finished).toInt().coerceIn(0, 100) else null
+    }
+
+    if (showInboxScreen) {
+        InboxScreen(
+            messages = inboxMessages,
+            unreadCount = unreadInboxCount,
+            onMarkAsRead = { messageId -> viewModel.markInboxMessageAsRead(messageId) },
+            onNavigateBack = { showInboxScreen = false },
+            currentCaptainUid = captain?.uid.orEmpty(),
+            isSyncing = isSyncingInbox,
+            onRefresh = { viewModel.refreshInbox(forceServer = true) },
+            errorMessage = inboxError,
+            onRetryError = { viewModel.retryLastFailedInboxAction() }
+        )
+    } else {
+        ProfileScreen(
+            captain = captain,
+            profileUploadState = profileUploadState,
+            idFrontUploadState = idFrontUploadState,
+            idBackUploadState = idBackUploadState,
+            licenseUploadState = licenseUploadState,
+            onUploadProfilePhoto = { uri, onDone ->
+                viewModel.uploadCaptainProfilePhoto(uri, onDone)
+            },
+            onUploadIdFront = { uri, onDone ->
+                viewModel.uploadCaptainIdFront(uri, onDone)
+            },
+            onUploadIdBack = { uri, onDone ->
+                viewModel.uploadCaptainIdBack(uri, onDone)
+            },
+            onUploadLicensePhoto = { uri, onDone ->
+                viewModel.uploadCaptainLicensePhoto(uri, onDone)
+            },
+            onResetProfileUploadState = { viewModel.resetProfileUploadState() },
+            onResetIdFrontUploadState = { viewModel.resetIdFrontUploadState() },
+            onResetIdBackUploadState = { viewModel.resetIdBackUploadState() },
+            onResetLicenseUploadState = { viewModel.resetLicenseUploadState() },
+            onSaveProfile = { name, phone, email, vehicle, plate, avatarUri ->
+                viewModel.updateProfileInfo(name, phone, email, vehicle, plate, avatarUri)
+            },
+            onSaveProfileDetails = { name, phone, email, address, vehicle, plate, avatarUri ->
+                viewModel.updateProfileInfo(name, phone, email, vehicle, plate, avatarUri, address)
+            },
+            onLogout = {
+                showInboxScreen = false
+                viewModel.logout(onLoggedOut)
+            },
+            shiftStatus = shiftStatus,
+            accountApproval = accountApproval,
+            completedCount = completedCount,
+            completionRatePercent = completionRatePercent,
+            walletBalance = totalEarnings,
+            isDarkTheme = isDarkTheme,
+            onToggleDarkTheme = { dark ->
+                AppThemePreferences.setDarkTheme(context, dark)
+            },
+            onNavigateToShifts = onNavigateToShifts,
+            unreadInboxCount = unreadInboxCount,
+            onOpenInbox = { showInboxScreen = true },
+            initialExpandedSections = emptySet()
+        )
+    }
 }

@@ -184,6 +184,18 @@ interface CaptainAuthBackendPort {
     suspend fun refreshIdToken() {}
 }
 
+interface CaptainInboxCloudPort {
+    suspend fun fetchCaptainInboxDocuments(
+        captainUid: String,
+        forceServer: Boolean
+    ): List<Triple<String, String, Map<String, Any?>>>
+
+    suspend fun markInboxDocumentRead(
+        docPath: String,
+        fields: Map<String, Any>
+    )
+}
+
 internal data class ParsedOrderSnapshot(
     val docId: String,
     val order: OrderEntity,
@@ -202,7 +214,9 @@ class CaptainRepository(
     val storageRepository: FirebaseStorageRepository = FirebaseStorageRepository.getInstance(context?.applicationContext),
     private val cloudMetadataPortOverride: CaptainCloudMetadataPort? = null,
     private val cloudFunctionsClientOverride: com.example.data.remote.CloudFunctionsOrderClient? = null,
-    private val authBackendOverride: CaptainAuthBackendPort? = null
+    private val authBackendOverride: CaptainAuthBackendPort? = null,
+    private val inboxDaoOverride: InboxDao? = null,
+    private val inboxCloudPortOverride: CaptainInboxCloudPort? = null
 ) {
     // Always retain Application Context only — never leak an Activity Context.
     internal val context: Context? = context?.applicationContext
@@ -720,6 +734,223 @@ class CaptainRepository(
     val shiftsFlow: Flow<List<ShiftEntity>> = shiftDao?.getAllShiftsFlow() ?: emptyFlow()
     val dailyWalletDao: DailyWalletDao? = context?.let { AppDatabase.getDatabase(it).dailyWalletDao() }
     val dailyWalletsFlow: Flow<List<DailyWalletEntity>> = dailyWalletDao?.getAllDailyWalletsFlow() ?: emptyFlow()
+    val inboxDao: InboxDao? = inboxDaoOverride ?: context?.let { AppDatabase.getDatabase(it).inboxDao() }
+
+    fun getInboxMessagesFlow(captainUid: String): Flow<List<InboxMessageEntity>> {
+        val cleanUid = captainUid.trim()
+        if (cleanUid.isBlank()) return emptyFlow()
+        return inboxDao?.getInboxMessagesFlow(cleanUid) ?: emptyFlow()
+    }
+
+    fun getUnreadInboxCountFlow(captainUid: String): Flow<Int> {
+        val cleanUid = captainUid.trim()
+        if (cleanUid.isBlank()) return emptyFlow()
+        return inboxDao?.getUnreadCountFlow(cleanUid) ?: emptyFlow()
+    }
+
+    suspend fun upsertInboxMessage(message: InboxMessageEntity) {
+        if (message.ownerCaptainUid.isBlank()) return
+        inboxDao?.upsertPreserveReadState(message)
+    }
+
+    suspend fun applyCloudInboxReadReceipts(captainUid: String, readIds: Set<String>) {
+        val cleanUid = captainUid.trim()
+        val dao = inboxDao ?: return
+        if (cleanUid.isBlank() || readIds.isEmpty()) return
+        val nowMs = System.currentTimeMillis()
+        for (sourceId in readIds) {
+            if (sourceId.isNotBlank()) {
+                dao.markAsReadBySourceId(
+                    sourceMessageId = sourceId,
+                    captainUid = cleanUid,
+                    readAtMs = nowMs
+                )
+            }
+        }
+    }
+
+    suspend fun ingestFirestoreInboxDocs(
+        captainUid: String,
+        sourceCollection: String,
+        docs: List<Triple<String, String, Map<String, Any?>>>,
+        readDocIds: Set<String> = emptySet(),
+        implicitCaptainPrivate: Boolean = false,
+        captainPhone: String = "",
+        implicitBroadcast: Boolean = InboxManager.isDedicatedBroadcastCollection(sourceCollection)
+    ) {
+        val cleanUid = captainUid.trim()
+        val dao = inboxDao ?: return
+        if (cleanUid.isBlank()) return
+        val resolvedPhone = captainPhone.trim().ifBlank {
+            runCatching { captainDao.getCaptain()?.phoneNumber.orEmpty() }.getOrDefault("")
+        }
+        for ((docId, docPath, data) in docs) {
+            val entity = InboxManager.fromFirestoreDocument(
+                docId = docId,
+                docPath = docPath,
+                sourceCollection = sourceCollection,
+                data = data,
+                currentUid = cleanUid,
+                readDocIds = readDocIds,
+                implicitCaptainPrivate = implicitCaptainPrivate,
+                captainPhone = resolvedPhone,
+                implicitBroadcast = implicitBroadcast
+            ) ?: continue
+            dao.upsertPreserveReadState(entity)
+        }
+    }
+
+    suspend fun ingestInboxIntentExtras(captainUid: String, extras: android.os.Bundle?) {
+        val cleanUid = captainUid.trim()
+        val dao = inboxDao ?: return
+        if (cleanUid.isBlank() || extras == null) return
+        val captainPhone = runCatching { captainDao.getCaptain()?.phoneNumber.orEmpty() }.getOrDefault("")
+        val entry = InboxManager.fromFcmIntentExtras(
+            currentUid = cleanUid,
+            extras = extras,
+            captainPhone = captainPhone
+        ) ?: return
+        dao.upsertPreserveReadState(entry)
+    }
+
+    private val inboxCloudPort: CaptainInboxCloudPort by lazy {
+        inboxCloudPortOverride ?: object : CaptainInboxCloudPort {
+            override suspend fun fetchCaptainInboxDocuments(
+                captainUid: String,
+                forceServer: Boolean
+            ): List<Triple<String, String, Map<String, Any?>>> {
+                val source = if (forceServer) Source.SERVER else Source.DEFAULT
+                val query = firestore.collection("captains")
+                    .document(captainUid)
+                    .collection("inbox")
+                val snap = withTimeout(FIRESTORE_OFFLINE_FALLBACK_TIMEOUT_MS) {
+                    runCatching { query.get(source).await() }
+                        .getOrElse { err ->
+                            val fsErr = err as? FirebaseFirestoreException
+                            if (fsErr?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                                throw err
+                            }
+                            query.get().await()
+                        }
+                }
+                return snap.documents.mapNotNull { doc ->
+                    doc.data?.let { Triple(doc.id, doc.reference.path, it) }
+                }
+            }
+
+            override suspend fun markInboxDocumentRead(
+                docPath: String,
+                fields: Map<String, Any>
+            ) {
+                firestore.document(docPath).update(fields).await()
+            }
+        }
+    }
+
+    suspend fun syncInboxFromFirestore(
+        captainUid: String,
+        forceServer: Boolean = false
+    ): Result<Int> = withContext(Dispatchers.IO) {
+        val cleanUid = captainUid.trim()
+        if (cleanUid.isBlank()) {
+            return@withContext Result.success(0)
+        }
+        if (hasTestBackendOverride && inboxCloudPortOverride == null) {
+            return@withContext Result.success(0)
+        }
+        val dao = inboxDao ?: return@withContext Result.success(0)
+        val captainPhone = runCatching { captainDao.getCaptain()?.phoneNumber.orEmpty() }.getOrDefault("")
+
+        try {
+            val docs = inboxCloudPort.fetchCaptainInboxDocuments(
+                captainUid = cleanUid,
+                forceServer = forceServer
+            )
+
+            var syncedCount = 0
+            for ((docId, docPath, data) in docs) {
+                val resolvedPath = docPath.ifBlank { "captains/$cleanUid/inbox/$docId" }
+                val entity = InboxManager.fromFirestoreDocument(
+                    docId = docId,
+                    docPath = resolvedPath,
+                    sourceCollection = "captains_inbox",
+                    data = data,
+                    currentUid = cleanUid,
+                    implicitCaptainPrivate = true,
+                    captainPhone = captainPhone,
+                    implicitBroadcast = false
+                ) ?: continue
+                dao.upsertPreserveReadState(entity)
+                syncedCount++
+            }
+            Result.success(syncedCount)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (e: Exception) {
+            Log.w("CaptainRepository", "[InboxSync] Failed syncing inbox for $cleanUid: ${e.message}")
+            Result.failure(e)
+        }
+    }
+
+    suspend fun markInboxMessageAsRead(messageId: String): Result<Unit> {
+        val uid = resolveCurrentCaptainUid()?.trim().orEmpty()
+        if (uid.isBlank() || messageId.isBlank()) {
+            return Result.failure(IllegalStateException("لا يوجد كابتن مسجل الدخول حالياً"))
+        }
+        val dao = inboxDao ?: return Result.failure(IllegalStateException("قاعدة البيانات المحلية غير متاحة"))
+        val existing = dao.getById(messageId)
+            ?: dao.getByCaptainAndSourceId(uid, messageId)
+            ?: return Result.failure(IllegalArgumentException("الإشعار غير موجود"))
+        // Strict isolation guard: a captain can only mark their own inbox record as read
+        if (existing.ownerCaptainUid != uid) {
+            return Result.failure(SecurityException("غير مصرح بتحديث حالة قراءة إشعار خاص بكابتن آخر"))
+        }
+
+        val nowMs = System.currentTimeMillis()
+        if (!existing.isRead) {
+            dao.markAsRead(id = existing.id, captainUid = uid, readAtMs = nowMs)
+        }
+
+        if (hasTestBackendOverride && inboxCloudPortOverride == null) {
+            return Result.success(Unit)
+        }
+
+        val sourceId = existing.sourceMessageId.trim().ifBlank {
+            existing.id.substringAfter("::", missingDelimiterValue = existing.id).trim()
+        }
+        val rawDocPath = existing.sourceDocPath.trim()
+        val canonicalDocPath = when {
+            rawDocPath.startsWith("captains/$uid/inbox/") -> rawDocPath
+            sourceId.isNotBlank() -> "captains/$uid/inbox/$sourceId"
+            else -> ""
+        }
+        if (canonicalDocPath.isBlank()) {
+            return Result.success(Unit)
+        }
+
+        // Firestore rules on captains/{uid}/inbox/{notificationId} permit updating ONLY `isRead` and `readAt`.
+        // Never touch `read` and never write documents under `captains/{uid}/inbox_reads/{sourceId}`.
+        val allowedReadUpdateFields = mapOf<String, Any>(
+            "isRead" to true,
+            "readAt" to FieldValue.serverTimestamp()
+        )
+
+        return withContext(NonCancellable + Dispatchers.IO) {
+            try {
+                inboxCloudPort.markInboxDocumentRead(
+                    docPath = canonicalDocPath,
+                    fields = allowedReadUpdateFields
+                )
+                Result.success(Unit)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                Log.w("CaptainRepository", "Private inbox read-flag update failed on $canonicalDocPath (${e.message})")
+                Result.failure(e)
+            }
+        }
+    }
+
     private val cloudFunctionsOrderClient: com.example.data.remote.CloudFunctionsOrderClient by lazy {
         cloudFunctionsClientOverride ?: com.example.data.remote.CloudFunctionsOrderClient(firebaseAuth)
     }
@@ -4903,6 +5134,15 @@ class CaptainRepository(
                 sharedInstance?.stopRealtimeShiftListener()
                 sharedInstance?.clearHistorySyncCaches()
                 sharedInstance = null
+            }
+        }
+
+        internal fun setSharedInstanceForTesting(instance: CaptainRepository?) {
+            synchronized(this) {
+                sharedInstance?.stopRealtimeOrdersListener()
+                sharedInstance?.stopRealtimeShiftListener()
+                sharedInstance?.clearHistorySyncCaches()
+                sharedInstance = instance
             }
         }
 

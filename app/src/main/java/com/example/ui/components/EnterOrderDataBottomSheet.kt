@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -69,11 +71,7 @@ import coil.compose.AsyncImage
 import com.example.data.OrderEntity
 import com.example.data.storage.FirebaseStorageRepository
 import com.example.data.storage.ImageUploadState
-import com.example.ui.theme.DarkBackground
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
 import com.example.ui.theme.ExpressRed
-import com.example.ui.theme.HeroYellow
 import com.example.ui.theme.StatusOnlineGreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -131,15 +129,18 @@ fun EnterOrderDataBottomSheet(
 
     val scrollState = rememberScrollState()
 
+    val cs = MaterialTheme.colorScheme
     ModalBottomSheet(
         onDismissRequest = { if (!isBusy) onDismiss() },
         sheetState = sheetState,
-        containerColor = DarkBackground,
+        containerColor = cs.surface,
         scrimColor = Color.Black.copy(alpha = 0.65f)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp, vertical = 12.dp)
         ) {
@@ -156,12 +157,12 @@ fun EnterOrderDataBottomSheet(
                             fontWeight = FontWeight.Bold,
                             fontSize = 20.sp
                         ),
-                        color = Color.White
+                        color = cs.onSurface
                     )
                     Text(
                         text = "التاجر: ${order.storeName}",
                         style = MaterialTheme.typography.bodySmall,
-                        color = HeroYellow,
+                        color = cs.secondary,
                         maxLines = 1
                     )
                 }
@@ -172,13 +173,13 @@ fun EnterOrderDataBottomSheet(
                     modifier = Modifier
                         .size(40.dp)
                         .clip(CircleShape)
-                        .background(HeroYellow.copy(alpha = 0.15f)),
+                        .background(cs.secondary.copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Default.ReceiptLong,
                         contentDescription = null,
-                        tint = HeroYellow,
+                        tint = cs.secondary,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -190,7 +191,7 @@ fun EnterOrderDataBottomSheet(
             Text(
                 text = "اسم العميل المستلم *",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = HeroYellow
+                color = cs.secondary
             )
             Spacer(modifier = Modifier.height(4.dp))
             OutlinedTextField(
@@ -199,18 +200,18 @@ fun EnterOrderDataBottomSheet(
                     customerNameInput = it
                     validationError = null
                 },
-                placeholder = { Text("أدخل اسم العميل", color = Color.Gray) },
+                placeholder = { Text("أدخل اسم العميل", color = cs.onSurfaceVariant) },
                 leadingIcon = {
-                    Icon(imageVector = Icons.Default.Person, contentDescription = null, tint = HeroYellow)
+                    Icon(imageVector = Icons.Default.Person, contentDescription = null, tint = cs.secondary)
                 },
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = ExpressRed,
-                    unfocusedBorderColor = DarkSurfaceVariant,
-                    focusedContainerColor = DarkSurface,
-                    unfocusedContainerColor = DarkSurface,
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
+                    unfocusedBorderColor = cs.outline,
+                    focusedContainerColor = cs.surfaceVariant.copy(alpha = 0.55f),
+                    unfocusedContainerColor = cs.surfaceVariant.copy(alpha = 0.4f),
+                    focusedTextColor = cs.onSurface,
+                    unfocusedTextColor = cs.onSurface
                 ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
@@ -224,7 +225,7 @@ fun EnterOrderDataBottomSheet(
             Text(
                 text = "رقم هاتف العميل للتواصل *",
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                color = HeroYellow
+                color = cs.secondary
             )
             Spacer(modifier = Modifier.height(4.dp))
             OutlinedTextField(
@@ -233,7 +234,7 @@ fun EnterOrderDataBottomSheet(
                     customerPhoneInput = it
                     validationError = null
                 },
-                placeholder = { Text("مثال: 01012345678", color = Color.Gray) },
+                placeholder = { Text("مثال: 01012345678", color = cs.onSurfaceVariant) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                 leadingIcon = {
                     Icon(imageVector = Icons.Default.Phone, contentDescription = null, tint = StatusOnlineGreen)
@@ -253,11 +254,11 @@ fun EnterOrderDataBottomSheet(
                 singleLine = true,
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = ExpressRed,
-                    unfocusedBorderColor = DarkSurfaceVariant,
-                    focusedContainerColor = DarkSurface,
-                    unfocusedContainerColor = DarkSurface,
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
+                    unfocusedBorderColor = cs.outline,
+                    focusedContainerColor = cs.surfaceVariant.copy(alpha = 0.55f),
+                    unfocusedContainerColor = cs.surfaceVariant.copy(alpha = 0.4f),
+                    focusedTextColor = cs.onSurface,
+                    unfocusedTextColor = cs.onSurface
                 ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier
@@ -270,12 +271,12 @@ fun EnterOrderDataBottomSheet(
             Text(
                 text = "منطقة وعنوان التسليم:",
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.Gray
+                color = cs.onSurfaceVariant
             )
             Text(
                 text = "📍 ${order.deliveryAddress}",
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = Color.White
+                color = cs.onSurface
             )
 
             Spacer(modifier = Modifier.height(18.dp))
@@ -284,12 +285,12 @@ fun EnterOrderDataBottomSheet(
             Text(
                 text = "صورة إيصال الطلب / الفاتورة *",
                 style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                color = HeroYellow
+                color = cs.secondary
             )
             Text(
                 text = "التقط صورة الإيصال بالكاميرا أو اخترها من المعرض ليتم رفعها وحفظها بأمان",
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.LightGray
+                color = cs.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -299,13 +300,13 @@ fun EnterOrderDataBottomSheet(
                     .fillMaxWidth()
                     .height(200.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(DarkSurface)
+                    .background(cs.surfaceVariant.copy(alpha = 0.45f))
                     .border(
                         width = 1.5.dp,
                         color = if (selectedLocalReceiptUri != null || existingSavedReceipt.isNotBlank()) {
                             StatusOnlineGreen
                         } else {
-                            DarkSurfaceVariant
+                            cs.outline
                         },
                         shape = RoundedCornerShape(16.dp)
                     )
@@ -341,13 +342,13 @@ fun EnterOrderDataBottomSheet(
                                 modifier = Modifier
                                     .size(56.dp)
                                     .clip(CircleShape)
-                                    .background(DarkSurfaceVariant),
+                                    .background(cs.surfaceVariant),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.AddAPhoto,
                                     contentDescription = "رفع صورة الإيصال",
-                                    tint = HeroYellow,
+                                    tint = cs.secondary,
                                     modifier = Modifier.size(28.dp)
                                 )
                             }
@@ -355,12 +356,12 @@ fun EnterOrderDataBottomSheet(
                             Text(
                                 text = "اضغط لتصوير الإيصال أو اختياره من المعرض 📷",
                                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
+                                color = cs.onSurface
                             )
                             Text(
                                 text = "تأكد من وضوح رقم الطلب وتفاصيل المبلغ",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color.Gray
+                                color = cs.onSurfaceVariant
                             )
                         }
                     }
@@ -383,9 +384,9 @@ fun EnterOrderDataBottomSheet(
                         .height(48.dp)
                         .testTag("receipt_camera_button")
                 ) {
-                    Icon(Icons.Default.CameraAlt, contentDescription = "تصوير بالكاميرا", tint = HeroYellow, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.CameraAlt, contentDescription = "تصوير بالكاميرا", tint = cs.secondary, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("الكاميرا", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("الكاميرا", color = cs.onSurface, fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedButton(
@@ -397,9 +398,9 @@ fun EnterOrderDataBottomSheet(
                         .height(48.dp)
                         .testTag("receipt_gallery_button")
                 ) {
-                    Icon(Icons.Default.PhotoLibrary, contentDescription = "اختيار من المعرض", tint = HeroYellow, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.PhotoLibrary, contentDescription = "اختيار من المعرض", tint = cs.secondary, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("المعرض", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("المعرض", color = cs.onSurface, fontWeight = FontWeight.Bold)
                 }
             }
 
@@ -409,24 +410,24 @@ fun EnterOrderDataBottomSheet(
             Text(
                 text = "ملاحظات إضافية (اختياري)",
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.LightGray
+                color = cs.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(4.dp))
             OutlinedTextField(
                 value = notesInput,
                 onValueChange = { notesInput = it },
-                placeholder = { Text("أي تفاصيل بخصوص الإيصال أو العميل...", color = Color.Gray) },
+                placeholder = { Text("أي تفاصيل بخصوص الإيصال أو العميل...", color = cs.onSurfaceVariant) },
                 leadingIcon = {
-                    Icon(imageVector = Icons.Default.EditNote, contentDescription = null, tint = Color.Gray)
+                    Icon(imageVector = Icons.Default.EditNote, contentDescription = null, tint = cs.onSurfaceVariant)
                 },
                 maxLines = 3,
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = HeroYellow,
-                    unfocusedBorderColor = DarkSurfaceVariant,
-                    focusedContainerColor = DarkSurface,
-                    unfocusedContainerColor = DarkSurface,
-                    focusedTextColor = Color.White,
-                    unfocusedTextColor = Color.White
+                    focusedBorderColor = cs.secondary,
+                    unfocusedBorderColor = cs.outline,
+                    focusedContainerColor = cs.surfaceVariant.copy(alpha = 0.55f),
+                    unfocusedContainerColor = cs.surfaceVariant.copy(alpha = 0.4f),
+                    focusedTextColor = cs.onSurface,
+                    unfocusedTextColor = cs.onSurface
                 ),
                 shape = RoundedCornerShape(12.dp),
                 modifier = Modifier

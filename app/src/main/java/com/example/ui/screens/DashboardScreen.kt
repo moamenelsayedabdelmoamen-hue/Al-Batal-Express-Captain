@@ -73,9 +73,6 @@ import com.example.ui.components.CaptainAvatarView
 import com.example.ui.components.EnterOrderDataBottomSheet
 import com.example.ui.components.IncomingOrderAlert
 import com.example.ui.components.WeeklyScheduleBottomSheet
-import com.example.ui.theme.DarkBackground
-import com.example.ui.theme.DarkSurface
-import com.example.ui.theme.DarkSurfaceVariant
 import com.example.ui.theme.ExpressRed
 import com.example.ui.theme.HeroYellow
 import com.example.ui.theme.StatusOnlineGreen
@@ -176,10 +173,12 @@ fun DashboardScreen(
         }
     }
 
+    val cs = MaterialTheme.colorScheme
+
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(DarkBackground)
+            .background(cs.background)
     ) {
         Column(
             modifier = Modifier
@@ -191,7 +190,7 @@ fun DashboardScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                colors = CardDefaults.cardColors(containerColor = cs.surface)
             ) {
                 Row(
                     modifier = Modifier
@@ -216,7 +215,7 @@ fun DashboardScreen(
                             Text(
                                 text = captain?.fullName ?: "الكابتن",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                color = Color.White
+                                color = cs.onSurface
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
@@ -260,8 +259,8 @@ fun DashboardScreen(
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,
                                 checkedTrackColor = if (isReadyWindow || (shiftStatus is ShiftStatus.Active && gpsStatus !is GpsStatus.Active)) HeroYellow else StatusOnlineGreen,
-                                uncheckedThumbColor = Color.LightGray,
-                                uncheckedTrackColor = DarkSurfaceVariant
+                                uncheckedThumbColor = cs.onSurfaceVariant,
+                                uncheckedTrackColor = cs.surfaceVariant
                             )
                         )
                         Row(
@@ -289,10 +288,10 @@ fun DashboardScreen(
                                     fontWeight = if (shiftStatus is ShiftStatus.Active || isUpdatingOnlineStatus) FontWeight.Bold else FontWeight.Normal
                                 ),
                                 color = when {
-                                    isUpdatingOnlineStatus -> HeroYellow
+                                    isUpdatingOnlineStatus -> cs.secondary
                                     captain?.isOnline == true && shiftStatus is ShiftStatus.Active && gpsStatus is GpsStatus.Active -> StatusOnlineGreen
-                                    (isReadyWindow && captain?.isOnline == true) || shiftStatus is ShiftStatus.Active -> HeroYellow
-                                    else -> Color.LightGray
+                                    (isReadyWindow && captain?.isOnline == true) || shiftStatus is ShiftStatus.Active -> cs.secondary
+                                    else -> cs.onSurfaceVariant
                                 }
                             )
                         }
@@ -319,7 +318,7 @@ fun DashboardScreen(
                 Card(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                    colors = CardDefaults.cardColors(containerColor = cs.surface)
                 ) {
                     Column(
                         modifier = Modifier
@@ -337,12 +336,12 @@ fun DashboardScreen(
                         Text(
                             text = "${totalEarnings.toInt()} ج.م",
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-                            color = Color.White
+                            color = cs.onSurface
                         )
                         Text(
                             text = "أرباح اليوم",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray
+                            color = cs.onSurfaceVariant
                         )
                     }
                 }
@@ -353,7 +352,7 @@ fun DashboardScreen(
                 Card(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                    colors = CardDefaults.cardColors(containerColor = cs.surface)
                 ) {
                     Column(
                         modifier = Modifier
@@ -371,12 +370,12 @@ fun DashboardScreen(
                         Text(
                             text = "$completedCount طلبات",
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-                            color = Color.White
+                            color = cs.onSurface
                         )
                         Text(
                             text = "الطلبات المكتملة",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray
+                            color = cs.onSurfaceVariant
                         )
                     }
                 }
@@ -387,7 +386,7 @@ fun DashboardScreen(
                 Card(
                     modifier = Modifier.weight(1f),
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                    colors = CardDefaults.cardColors(containerColor = cs.surface)
                 ) {
                     Column(
                         modifier = Modifier
@@ -405,12 +404,12 @@ fun DashboardScreen(
                         Text(
                             text = "${captain?.rating ?: 4.9} ★",
                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-                            color = Color.White
+                            color = cs.onSurface
                         )
                         Text(
                             text = "تقييم الكابتن",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray
+                            color = cs.onSurfaceVariant
                         )
                     }
                 }
@@ -452,7 +451,7 @@ fun DashboardScreen(
                                 Text(
                                     text = orderActionError.message,
                                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = Color.White
+                                    color = cs.onSurface
                                 )
                             }
                             IconButton(
@@ -462,7 +461,7 @@ fun DashboardScreen(
                                 Icon(
                                     imageVector = Icons.Default.Close,
                                     contentDescription = "إغلاق التنبيه",
-                                    tint = Color.LightGray,
+                                    tint = cs.onSurfaceVariant,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -570,7 +569,7 @@ fun DashboardScreen(
                     Text(
                         text = "الرحلات والطلبات المتاحة للاستلام",
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                        color = Color.White
+                        color = cs.onBackground
                     )
                 }
 
@@ -593,13 +592,13 @@ fun DashboardScreen(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color.Gray.copy(alpha = 0.22f))
+                                .background(cs.surfaceVariant)
                                 .padding(horizontal = 8.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = "غير متصل",
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                color = Color.LightGray
+                                color = cs.onSurfaceVariant
                             )
                         }
                         Spacer(modifier = Modifier.width(6.dp))
@@ -633,7 +632,7 @@ fun DashboardScreen(
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = "تحديث الطلبات من السيرفر",
-                                tint = HeroYellow,
+                                tint = cs.secondary,
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -650,7 +649,7 @@ fun DashboardScreen(
                         .fillMaxWidth()
                         .testTag("offline_orders_blocked_card"),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                    colors = CardDefaults.cardColors(containerColor = cs.surface)
                 ) {
                     Column(
                         modifier = Modifier
@@ -662,13 +661,13 @@ fun DashboardScreen(
                             modifier = Modifier
                                 .size(50.dp)
                                 .clip(CircleShape)
-                                .background(Color.Gray.copy(alpha = 0.18f)),
+                                .background(cs.surfaceVariant),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Lock,
                                 contentDescription = null,
-                                tint = Color.LightGray,
+                                tint = cs.onSurfaceVariant,
                                 modifier = Modifier.size(28.dp)
                             )
                         }
@@ -676,7 +675,7 @@ fun DashboardScreen(
                         Text(
                             text = "أنت في وضع غير متصل حالياً",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
+                            color = cs.onSurface
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
@@ -686,7 +685,7 @@ fun DashboardScreen(
                                 "لا يتم إسناد أو عرض أي طلبات جديدة لك أثناء وضع (غير متصل). فعّل زر الاتصال عند بداية الشفت لتصبح متاحاً لاستقبال الرحلات."
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.LightGray,
+                            color = cs.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(14.dp))
@@ -701,20 +700,20 @@ fun DashboardScreen(
                             if (isUpdatingOnlineStatus) {
                                 CircularProgressIndicator(
                                     modifier = Modifier.size(16.dp),
-                                    color = HeroYellow,
+                                    color = cs.secondary,
                                     strokeWidth = 2.dp
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = "جاري التفعيل...",
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = HeroYellow
+                                    color = cs.secondary
                                 )
                             } else {
                                 Text(
                                     text = if (shiftStatus is ShiftStatus.Active) "متصل" else "تفعيل وضع متصل",
                                     style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = HeroYellow
+                                    color = cs.secondary
                                 )
                             }
                         }
@@ -727,7 +726,7 @@ fun DashboardScreen(
                         .fillMaxWidth()
                         .testTag("outside_shift_orders_blocked_card"),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                    colors = CardDefaults.cardColors(containerColor = cs.surface)
                 ) {
                     Column(
                         modifier = Modifier
@@ -753,13 +752,13 @@ fun DashboardScreen(
                         Text(
                             text = "استقبال الرحلات متوقف خارج ساعات العمل",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
+                            color = cs.onSurface
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "بناءً على تعليمات الإدارة، لا يتم إسناد أو عرض أي طلبات جديدة للكابتن خارج ساعات الشفت المحددة له في لوحة التحكم.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.LightGray,
+                            color = cs.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(14.dp))
@@ -770,14 +769,14 @@ fun DashboardScreen(
                             Icon(
                                 imageVector = Icons.Default.CalendarMonth,
                                 contentDescription = null,
-                                tint = HeroYellow,
+                                tint = cs.secondary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "مراجعة جدول شفتاتك 📅",
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = HeroYellow
+                                color = cs.secondary
                             )
                         }
                     }
@@ -786,7 +785,7 @@ fun DashboardScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = DarkSurface)
+                    colors = CardDefaults.cardColors(containerColor = cs.surface)
                 ) {
                     Column(
                         modifier = Modifier
@@ -804,13 +803,13 @@ fun DashboardScreen(
                         Text(
                             text = "لا توجد رحلات جديدة حالياً",
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color.White
+                            color = cs.onSurface
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = "في انتظار إسناد أو وصول رحلات توصيل جديدة من المطاعم المسجلة",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.Gray,
+                            color = cs.onSurfaceVariant,
                             textAlign = androidx.compose.ui.text.style.TextAlign.Center
                         )
 
@@ -825,14 +824,14 @@ fun DashboardScreen(
                             Icon(
                                 imageVector = Icons.Default.Refresh,
                                 contentDescription = null,
-                                tint = HeroYellow,
+                                tint = cs.secondary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "تحديث الطلبات",
                                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                                color = HeroYellow
+                                color = cs.secondary
                             )
                         }
                     }
