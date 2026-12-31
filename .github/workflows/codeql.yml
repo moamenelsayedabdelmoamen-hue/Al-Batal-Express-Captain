@@ -96,7 +96,15 @@ jobs:
       shell: bash
       run: |
         SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager | head -n 1)"
+        # sdkmanager closes stdin after accepting licenses; tolerate yes receiving SIGPIPE.
+        set +o pipefail
         yes | "$SDKMANAGER" --licenses
+        sdkmanager_status=${PIPESTATUS[1]}
+        set -o pipefail
+        if [ "$sdkmanager_status" -ne 0 ]; then
+          echo "Android SDK license acceptance failed (sdkmanager exit: $sdkmanager_status)."
+          exit "$sdkmanager_status"
+        fi
         "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
 
     - name: Set up Gradle for CodeQL build
