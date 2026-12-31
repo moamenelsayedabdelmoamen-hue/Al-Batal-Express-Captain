@@ -72,10 +72,31 @@ jobs:
             fi
             test_class="$package_name.$class_name"
             echo "===== START $test_class $(date -u +%FT%TZ) =====" | tee -a "$LOG"
-            if timeout --foreground --signal=INT --kill-after=20s 300s gradle --console=plain --info :app:testDebugUnitTest --tests "$test_class" 2>&1 | tee -a "$LOG"; then
+            class_log="$RUNNER_TEMP/test-class-$class_name.log"
+            passed=0
+            for attempt in 1 2 3; do
+              : > "$class_log"
+              set +e
+              timeout --foreground --signal=INT --kill-after=20s 300s gradle --console=plain --info :app:testDebugUnitTest --tests "$test_class" > >(tee "$class_log") 2>&1
+              code=$?
+              set -e
+              cat "$class_log" >> "$LOG"
+              if [ "$code" -eq 0 ]; then
+                passed=1
+                break
+              fi
+              if grep -Eq 'HTTP response code: 429|status code: 429|Too Many Requests' "$class_log" && [ "$attempt" -lt 3 ]; then
+                wait_seconds=$((attempt * 30))
+                echo "Transient Maven Central HTTP 429 for $test_class; retry $((attempt + 1))/3 after ${wait_seconds}s." | tee -a "$LOG"
+                gradle --stop || true
+                sleep "$wait_seconds"
+                continue
+              fi
+              break
+            done
+            if [ "$passed" -eq 1 ]; then
               echo "===== PASS $test_class =====" | tee -a "$LOG"
             else
-              code=${PIPESTATUS[0]}
               echo "===== FAIL_OR_TIMEOUT $test_class exit=$code =====" | tee -a "$LOG"
               failed=1
               gradle --stop || true
