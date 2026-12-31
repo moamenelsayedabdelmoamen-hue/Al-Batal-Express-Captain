@@ -101,6 +101,18 @@ import com.example.ui.theme.StatusOnlineGreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private fun inboxDisplaySenderName(senderName: String): String {
+    val normalized = senderName.trim()
+    val looksLikeTechnicalId = normalized.length >= 24 &&
+        normalized.all { it.isLetterOrDigit() || it == '_' || it == '-' }
+
+    return if (normalized.isBlank() || looksLikeTechnicalId) {
+        "البطل إكسبريس"
+    } else {
+        normalized
+    }
+}
+
 @Composable
 fun InboxScreen(
     messages: List<InboxMessageEntity>,
@@ -474,7 +486,7 @@ private fun InboxMessageCard(
                         )
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = message.senderName,
+                            text = inboxDisplaySenderName(message.senderName),
                             style = MaterialTheme.typography.labelSmall,
                             color = cs.onSurfaceVariant,
                             maxLines = 1,
@@ -866,7 +878,7 @@ private fun InboxMessageDetailDialog(
                             color = HeroYellow.copy(alpha = 0.16f)
                         ) {
                             Text(
-                                text = message.senderName,
+                                text = inboxDisplaySenderName(message.senderName),
                                 style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                 color = HeroYellow,
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
