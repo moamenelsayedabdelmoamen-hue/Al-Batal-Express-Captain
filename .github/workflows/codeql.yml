@@ -121,7 +121,9 @@ jobs:
           'languages you are analyzing, replace this with the commands to build' \
           'your code, for example:'
         echo '  make bootstrap'
-        gradle --console=plain :app:compileDebugKotlin
+        # CodeQL needs Kotlin compilation, not Firebase resource generation.
+        # The private google-services.json is intentionally not stored in GitHub.
+        gradle --console=plain :app:compileDebugKotlin -x :app:processDebugGoogleServices
 
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v4
