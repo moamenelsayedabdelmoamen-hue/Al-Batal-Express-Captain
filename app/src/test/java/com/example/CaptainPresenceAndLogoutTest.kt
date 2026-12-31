@@ -22,6 +22,7 @@ import com.example.data.LocationUploadResult
 import com.example.data.OrderEntity
 import com.example.data.OrderStatus
 import com.example.data.ShiftEntity
+import com.example.data.ShiftManager
 import com.example.data.ShiftStatus
 import com.example.data.location.CaptainLocationService
 import com.example.data.location.CaptainLocationTracker
