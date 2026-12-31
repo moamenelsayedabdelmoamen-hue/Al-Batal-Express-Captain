@@ -132,7 +132,7 @@ class CaptainLocationService : Service() {
         }
 
         // Update notification subtext if wanted
-        updateNotification("تم تحديث موقعك: ${String.format("%.4f", location.latitude)}, ${String.format("%.4f", location.longitude)}")
+        updateNotification("الكابتن متصل")
     }
 
     /**
