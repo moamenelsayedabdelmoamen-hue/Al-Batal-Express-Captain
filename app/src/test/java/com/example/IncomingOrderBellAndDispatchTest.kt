@@ -157,7 +157,15 @@ class IncomingOrderBellAndDispatchTest {
     }
 
     @Test
-    fun `showNewOrderNotification posts insistent CATEGORY_CALL 60s countdown notification and stopIncomingOrderBell cancels it`() {
+    fun `full-screen order alert requires special access only on Android 14 and newer`() {
+        assertTrue(CaptainNotificationManager.shouldAttachFullScreenIntent(33, false))
+        assertFalse(CaptainNotificationManager.shouldAttachFullScreenIntent(34, false))
+        assertTrue(CaptainNotificationManager.shouldAttachFullScreenIntent(34, true))
+        assertTrue(CaptainNotificationManager.shouldAttachFullScreenIntent(36, true))
+    }
+
+    @Test
+    fun `showNewOrderNotification uses permission-aware full-screen alert and keeps tap-to-open fallback`() {
         val nowMs = System.currentTimeMillis()
         val expiresAt = nowMs + 60_000L
 
@@ -181,7 +189,15 @@ class IncomingOrderBellAndDispatchTest {
         assertNotNull(activeNotif)
 
         assertEquals(CaptainNotificationManager.CHANNEL_NEW_ORDERS_BELL_ID, activeNotif.channelId)
-        assertEquals(Notification.CATEGORY_CALL, activeNotif.category)
+        assertFalse(Notification.CATEGORY_CALL == activeNotif.category)
+        assertNotNull(activeNotif.contentIntent)
+        assertEquals(
+            CaptainNotificationManager.shouldAttachFullScreenIntent(
+                android.os.Build.VERSION.SDK_INT,
+                notificationManager.canUseFullScreenIntent()
+            ),
+            activeNotif.fullScreenIntent != null
+        )
         assertTrue((activeNotif.flags and Notification.FLAG_INSISTENT) != 0)
         assertTrue((activeNotif.flags and Notification.FLAG_ONGOING_EVENT) != 0)
         assertNotNull(activeNotif.fullScreenIntent)
