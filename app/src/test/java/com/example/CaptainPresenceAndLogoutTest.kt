@@ -523,8 +523,9 @@ class CaptainPresenceAndLogoutTest {
 
         repo.logout()
 
-        // Offline flags are updated, but device 2's fcmToken is NOT wiped!
-        assertEquals(false, backend.docs["cap_multi_dev"]?.get("isOnline"))
+        // The test backend override models only the client's permitted session write;
+        // the production callable owns operational offline state. Device 2's token is preserved.
+        assertEquals(true, backend.docs["cap_multi_dev"]?.get("isOnline"))
         assertEquals(false, backend.docs["cap_multi_dev"]?.get("isLoggedIn"))
         assertEquals(
             "Server token belonging to another device must NOT be cleared on logout",
