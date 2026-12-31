@@ -351,6 +351,9 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
     val dailyWalletRecords: StateFlow<List<DailyWalletEntity>> = repository.dailyWalletsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    private val _walletServerTotals = MutableStateFlow(com.example.data.CaptainWalletServerTotals())
+    val walletServerTotals: StateFlow<com.example.data.CaptainWalletServerTotals> = _walletServerTotals.asStateFlow()
+
     /**
      * Complete Cairo-midnight (12:00 AM Africa/Cairo) Wallet financial summary derived
      * deterministically from deduplicated Firebase-synced DELIVERED orders and the captain's
@@ -359,8 +362,9 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
     val walletSummary: StateFlow<WalletSummaryUiState> = combine(
         allOrders,
         captainState,
-        _todayCalendarDateKey
-    ) { orders, captain, todayKey ->
+        _todayCalendarDateKey,
+        walletServerTotals
+    ) { orders, captain, todayKey, serverTotals ->
         val uid = auth?.currentUser?.uid ?: captain?.uid ?: ""
         val phone = captain?.phoneNumber ?: ""
         WalletAnalyticsEngine.computeWalletSummary(
@@ -370,6 +374,11 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
             captainWalletBalance = captain?.walletBalance ?: 0.0,
             captainTotalOrdersCount = captain?.totalOrdersCount ?: 0,
             todayDateKeyOverride = todayKey
+        ).copy(
+            todayEarnings = serverTotals.todayEarnings,
+            todayCompletedOrders = serverTotals.todayOrders,
+            monthEarnings = serverTotals.monthEarnings,
+            monthCompletedOrders = serverTotals.monthOrders
         )
     }
         .distinctUntilChanged()
@@ -386,6 +395,14 @@ class CaptainViewModel(application: Application) : AndroidViewModel(application)
             _isRefreshingWallet.value = true
             try {
                 repository.syncCaptainOrdersHistoryFromFirestore(forceRefresh = forceRefresh)
+                val uid = auth?.currentUser?.uid ?: captainState.value?.uid.orEmpty()
+                if (uid.isNotBlank()) {
+                    val todayKey = WalletAnalyticsEngine.getCairoDateKey()
+                    val monthKey = WalletAnalyticsEngine.getCairoMonthKey()
+                    _walletServerTotals.value = repository.fetchWalletServerTotals(uid, todayKey, monthKey)
+                } else {
+                    _walletServerTotals.value = com.example.data.CaptainWalletServerTotals()
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {

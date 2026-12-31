@@ -44,7 +44,7 @@ jobs:
       matrix:
         include:
         - language: java-kotlin
-          build-mode: none
+          build-mode: manual
         - language: actions
           build-mode: none
         # CodeQL supports the following values keywords for 'language': 'actions', 'c-cpp', 'csharp', 'go', 'java-kotlin', 'javascript-typescript', 'python', 'ruby', 'rust', 'swift'
@@ -84,16 +84,46 @@ jobs:
     # to build your code.
     # ℹ️ Command-line programs to run using the OS shell.
     # 📚 See https://docs.github.com/en/actions/using-workflows/workflow-syntax-for-github-actions#jobsjob_idstepsrun
+    - name: Set up Java for Android analysis
+      if: matrix.language == 'java-kotlin'
+      uses: actions/setup-java@v4
+      with:
+        distribution: temurin
+        java-version: 21
+
+    - name: Install Android SDK for CodeQL build
+      if: matrix.language == 'java-kotlin'
+      shell: bash
+      run: |
+        SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager | head -n 1)"
+        # sdkmanager closes stdin after accepting licenses; tolerate yes receiving SIGPIPE.
+        set +o pipefail
+        yes | "$SDKMANAGER" --licenses
+        sdkmanager_status=${PIPESTATUS[1]}
+        set -o pipefail
+        if [ "$sdkmanager_status" -ne 0 ]; then
+          echo "Android SDK license acceptance failed (sdkmanager exit: $sdkmanager_status)."
+          exit "$sdkmanager_status"
+        fi
+        "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+
+    - name: Set up Gradle for CodeQL build
+      if: matrix.language == 'java-kotlin'
+      uses: gradle/actions/setup-gradle@v4
+      with:
+        gradle-version: "9.3.1"
+
     - name: Run manual build steps
-      if: matrix.build-mode == 'manual'
+      if: matrix.language == 'java-kotlin' && matrix.build-mode == 'manual'
       shell: bash
       run: |
         echo 'If you are using a "manual" build mode for one or more of the' \
           'languages you are analyzing, replace this with the commands to build' \
           'your code, for example:'
         echo '  make bootstrap'
-        echo '  make release'
-        exit 1
+        # CodeQL needs Kotlin compilation, not Firebase resource generation.
+        # The private google-services.json is intentionally not stored in GitHub.
+        gradle --console=plain :app:compileDebugKotlin -x :app:processDebugGoogleServices
 
     - name: Perform CodeQL Analysis
       uses: github/codeql-action/analyze@v4

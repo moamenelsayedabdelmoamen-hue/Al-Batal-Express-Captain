@@ -101,6 +101,13 @@ data class SyncOrdersSummary(
     val activeCount: Int
 )
 
+data class CaptainWalletServerTotals(
+    val todayEarnings: Double = 0.0,
+    val todayOrders: Int = 0,
+    val monthEarnings: Double = 0.0,
+    val monthOrders: Int = 0
+)
+
 /**
  * Startup session routing result evaluated right after the intro splash video completes or fails.
  */
@@ -734,6 +741,29 @@ class CaptainRepository(
     val shiftsFlow: Flow<List<ShiftEntity>> = shiftDao?.getAllShiftsFlow() ?: emptyFlow()
     val dailyWalletDao: DailyWalletDao? = context?.let { AppDatabase.getDatabase(it).dailyWalletDao() }
     val dailyWalletsFlow: Flow<List<DailyWalletEntity>> = dailyWalletDao?.getAllDailyWalletsFlow() ?: emptyFlow()
+
+    /**
+     * Reads the server-authoritative earnings aggregates. Missing documents mean zero;
+     * legacy local order-derived totals are not used as a financial source.
+     */
+    suspend fun fetchWalletServerTotals(captainUid: String, dayKey: String, monthKey: String): CaptainWalletServerTotals {
+        val uid = captainUid.trim()
+        if (uid.isBlank()) return CaptainWalletServerTotals()
+        val captainRef = firestore.collection("captains").document(uid)
+        val snapshots = kotlinx.coroutines.coroutineScope {
+            val day = async { captainRef.collection("daily_wallets").document(dayKey).get().await() }
+            val month = async { captainRef.collection("monthly_wallets").document(monthKey).get().await() }
+            day.await() to month.await()
+        }
+        val dayData = snapshots.first.data ?: emptyMap<String, Any>()
+        val monthData = snapshots.second.data ?: emptyMap<String, Any>()
+        return CaptainWalletServerTotals(
+            todayEarnings = (dayData["totalEarnings"] as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0,
+            todayOrders = (dayData["deliveredOrdersCount"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0,
+            monthEarnings = (monthData["totalEarnings"] as? Number)?.toDouble()?.takeIf { it.isFinite() && it > 0.0 } ?: 0.0,
+            monthOrders = (monthData["deliveredOrdersCount"] as? Number)?.toInt()?.coerceAtLeast(0) ?: 0
+        )
+    }
     val inboxDao: InboxDao? = inboxDaoOverride ?: context?.let { AppDatabase.getDatabase(it).inboxDao() }
 
     fun getInboxMessagesFlow(captainUid: String): Flow<List<InboxMessageEntity>> {
