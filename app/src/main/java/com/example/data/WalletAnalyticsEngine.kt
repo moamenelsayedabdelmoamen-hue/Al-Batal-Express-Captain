@@ -85,6 +85,13 @@ object WalletAnalyticsEngine {
         return formatDateKey(cal)
     }
 
+    /** Returns the current Cairo calendar month key (yyyy-MM). */
+    fun getCairoMonthKey(timestampMs: Long = System.currentTimeMillis()): String {
+        val cal = Calendar.getInstance(CAIRO_TZ)
+        cal.timeInMillis = timestampMs
+        return String.format(Locale.US, "%04d-%02d", cal.get(Calendar.YEAR), cal.get(Calendar.MONTH) + 1)
+    }
+
     /**
      * Returns [startMs, endMs] for a Cairo financial day (00:00:00.000 to 23:59:59.999 Africa/Cairo).
      */
