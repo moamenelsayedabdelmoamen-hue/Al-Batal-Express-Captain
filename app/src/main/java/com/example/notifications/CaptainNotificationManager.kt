@@ -67,6 +67,23 @@ object CaptainNotificationManager {
         }
     }
 
+    internal fun shouldAttachFullScreenIntent(
+        apiLevel: Int,
+        specialAccessGranted: Boolean
+    ): Boolean = apiLevel < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || specialAccessGranted
+
+    /**
+     * Full-screen notifications are restricted on Android 14+.
+     * Keep the normal high-priority notification usable when special access is absent.
+     */
+    private fun canUseFullScreenIntent(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
+            ?: return false
+        val granted = runCatching { manager.canUseFullScreenIntent() }.getOrDefault(false)
+        return shouldAttachFullScreenIntent(Build.VERSION.SDK_INT, granted)
+    }
+
     fun ensureNotificationChannels(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         runCatching {
@@ -260,13 +277,13 @@ object CaptainNotificationManager {
             append("\n⏱️ مهلة القبول: $remainingSeconds ثانية قبل تحويل الطلب لأقرب كابتن للتاجر")
         }
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_NEW_ORDERS_BELL_ID)
+        val notificationBuilder = NotificationCompat.Builder(context, CHANNEL_NEW_ORDERS_BELL_ID)
             .setSmallIcon(resolveNotificationIcon())
             .setContentTitle("طلب توصيل جديد متاح الآن! 🔔")
             .setContentText(summaryLine)
             .setStyle(NotificationCompat.BigTextStyle().bigText(details))
             .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_CALL)
+            // Delivery offers are not phone calls; do not mislabel them as CATEGORY_CALL.
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
@@ -276,12 +293,17 @@ object CaptainNotificationManager {
             .setChronometerCountDown(true)
             .setTimeoutAfter((effectiveExpiresAt - nowMs).coerceAtLeast(1000L))
             .setContentIntent(fullScreenPendingIntent)
-            .setFullScreenIntent(fullScreenPendingIntent, true)
             .addAction(0, "قبول الطلب الآن ($remainingSeconds ث)", acceptPendingIntent)
-            .build()
-            .apply {
-                flags = flags or Notification.FLAG_INSISTENT or Notification.FLAG_ONGOING_EVENT
-            }
+
+        if (canUseFullScreenIntent(context)) {
+            notificationBuilder.setFullScreenIntent(fullScreenPendingIntent, true)
+        } else {
+            Log.i(TAG, "Full-screen order alert unavailable; keeping tap-to-open order notification.")
+        }
+
+        val notification = notificationBuilder.build().apply {
+            flags = flags or Notification.FLAG_INSISTENT or Notification.FLAG_ONGOING_EVENT
+        }
 
         val posted = try {
             NotificationManagerCompat.from(context).notify(requestCode, notification)
