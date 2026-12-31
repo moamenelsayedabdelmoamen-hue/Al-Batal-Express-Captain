@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.location.Location
 import android.location.LocationManager
 import android.os.Looper
 import androidx.room.Room
@@ -17,9 +18,11 @@ import com.example.data.CaptainCloudMetadataPort
 import com.example.data.CaptainEntity
 import com.example.data.CaptainRepository
 import com.example.data.LocationEligibilityResult
+import com.example.data.LocationUploadResult
 import com.example.data.OrderEntity
 import com.example.data.OrderStatus
 import com.example.data.ShiftEntity
+import com.example.data.ShiftManager
 import com.example.data.ShiftStatus
 import com.example.data.location.CaptainLocationService
 import com.example.data.location.CaptainLocationTracker
@@ -286,6 +289,73 @@ class CaptainPresenceAndLogoutTest {
     }
 
     @Test
+    fun gpsUpload_writesLocationTelemetryOnly_andPreservesServerOwnedPresence() = runBlocking {
+        val uid = "cap_gps_telemetry"
+        val backend = FakePresenceAuthBackend().apply { currentUid = uid }
+        val repo = CaptainRepository(
+            captainDao = db.captainDao(),
+            orderDao = db.orderDao(),
+            shiftDao = db.shiftDao(),
+            context = appContext,
+            storageRepository = buildStorageRepo { backend.currentUid },
+            authBackendOverride = backend
+        )
+        repo.setAccountApprovalSnapshot(
+            CaptainApprovalSnapshot(status = CaptainAccountStatus.APPROVED, isApproved = true)
+        )
+
+        val captainShifts = buildAllDayActiveShifts(uid)
+        db.shiftDao().insertShifts(captainShifts)
+        val activeShift = ShiftManager.calculateShiftStatus(captainShifts) as ShiftStatus.Active
+        val shiftKey = repo.buildShiftInstanceKey(activeShift.shift)
+
+        db.captainDao().insertOrUpdate(
+            CaptainEntity(
+                id = 1,
+                uid = uid,
+                fullName = "كابتن GPS",
+                phoneNumber = "01077770001",
+                isOnline = true,
+                isLoggedIn = true
+            )
+        )
+        backend.docs[uid] = mutableMapOf(
+            "accountType" to "captain",
+            "role" to "captain",
+            "status" to "active",
+            "isApproved" to true,
+            "isOnline" to true,
+            "workStatus" to "working",
+            "readyConfirmed" to true,
+            "readyShiftKey" to shiftKey,
+            "workingShiftKey" to shiftKey,
+            "presenceStatus" to "on_trip",
+            "availabilityStatus" to "on_trip"
+        )
+
+        val location = Location("gps").apply {
+            latitude = 30.0444
+            longitude = 31.2357
+            accuracy = 7f
+            bearing = 90f
+            speed = 3f
+        }
+        val result = repo.updateCaptainGpsLocationDetailed(location)
+
+        assertTrue("GPS update should succeed after server confirms working shift", result is LocationUploadResult.Success)
+        val updateEvent = backend.events.last { it.startsWith("updateCaptainDoc:$uid:") }
+        assertTrue(updateEvent.contains("latitude"))
+        assertTrue(updateEvent.contains("longitude"))
+        assertTrue(updateEvent.contains("lastLocationTimestamp"))
+        assertFalse("GPS must not write isOnline", updateEvent.contains("isOnline"))
+        assertFalse("GPS must not write presenceStatus", updateEvent.contains("presenceStatus"))
+        assertFalse("GPS must not write availabilityStatus", updateEvent.contains("availabilityStatus"))
+        assertEquals(true, backend.docs[uid]?.get("isOnline"))
+        assertEquals("on_trip", backend.docs[uid]?.get("presenceStatus"))
+        assertEquals("on_trip", backend.docs[uid]?.get("availabilityStatus"))
+    }
+
+    @Test
     fun setOnlineStatus_withCloudMetadataAndFunctionsOverridesOnly_neverDeadlocksOrCallsOrderCallable() = runBlocking {
         var orderCallableCalls = 0
         val metadataPort = object : CaptainCloudMetadataPort {
@@ -343,7 +413,7 @@ class CaptainPresenceAndLogoutTest {
     }
 
     @Test
-    fun logout_updatesOfflineAndClearsMatchingFcmTokenBeforeSignOut_withoutTouchingOtherCaptains() = runBlocking {
+    fun logout_updatesSessionMetadataAndClearsMatchingFcmTokenBeforeSignOut_withoutWritingPresence() = runBlocking {
         val backend = FakePresenceAuthBackend().apply {
             currentUid = "cap_logout_a"
             docs["cap_logout_a"] = mutableMapOf(
@@ -389,21 +459,22 @@ class CaptainPresenceAndLogoutTest {
 
         // Server updates MUST happen strictly before signOut()
         val signOutIdx = backend.events.indexOfFirst { it.startsWith("signOut:") }
-        val offlineUpdateIdx = backend.events.indexOfFirst {
-            it.startsWith("updateCaptainDoc:cap_logout_a:") && it.contains("isOnline")
+        val sessionUpdateIdx = backend.events.indexOfFirst {
+            it.startsWith("updateCaptainDoc:cap_logout_a:") && it.contains("isLoggedIn")
         }
         val fcmClearIdx = backend.events.indexOfFirst {
             it == "updateCaptainDoc:cap_logout_a:fcmToken"
         }
         assertTrue("signOut must be called", signOutIdx >= 0)
-        assertTrue("Offline update must precede signOut", offlineUpdateIdx in 0 until signOutIdx)
+        assertTrue("Session metadata update must precede signOut", sessionUpdateIdx in 0 until signOutIdx)
         assertTrue("Matching FCM token clear must precede signOut", fcmClearIdx in 0 until signOutIdx)
 
-        // Current captain doc updated to offline and matching fcmToken cleared
+        // The client clears session metadata and its own FCM token.
+        // Operational presence remains owned by the updateCaptainShiftPresence callable.
         assertEquals(false, backend.docs["cap_logout_a"]?.get("isLoggedIn"))
-        assertEquals(false, backend.docs["cap_logout_a"]?.get("isOnline"))
-        assertEquals("offline", backend.docs["cap_logout_a"]?.get("presenceStatus"))
-        assertEquals("offline", backend.docs["cap_logout_a"]?.get("availabilityStatus"))
+        assertEquals(true, backend.docs["cap_logout_a"]?.get("isOnline"))
+        assertEquals("working", backend.docs["cap_logout_a"]?.get("presenceStatus"))
+        assertEquals("working", backend.docs["cap_logout_a"]?.get("availabilityStatus"))
         assertEquals("", backend.docs["cap_logout_a"]?.get("fcmToken"))
 
         // Other captain's document MUST remain untouched
@@ -453,8 +524,9 @@ class CaptainPresenceAndLogoutTest {
 
         repo.logout()
 
-        // Offline flags are updated, but device 2's fcmToken is NOT wiped!
-        assertEquals(false, backend.docs["cap_multi_dev"]?.get("isOnline"))
+        // The test backend override models only the client's permitted session write;
+        // the production callable owns operational offline state. Device 2's token is preserved.
+        assertEquals(true, backend.docs["cap_multi_dev"]?.get("isOnline"))
         assertEquals(false, backend.docs["cap_multi_dev"]?.get("isLoggedIn"))
         assertEquals(
             "Server token belonging to another device must NOT be cleared on logout",
