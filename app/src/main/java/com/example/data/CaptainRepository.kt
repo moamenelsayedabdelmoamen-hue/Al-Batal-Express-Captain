@@ -2710,10 +2710,7 @@ class CaptainRepository(
                     mapOf(
                         "emailVerified" to true,
                         "isEmailVerified" to true,
-                        "isOnline" to false,
                         "isLoggedIn" to false,
-                        "availabilityStatus" to "offline",
-                        "presenceStatus" to "offline",
                         "updatedAt" to FieldValue.serverTimestamp()
                     )
                 )
@@ -3628,9 +3625,6 @@ class CaptainRepository(
                             "emailVerified" to true,
                             "isEmailVerified" to true,
                             "isLoggedIn" to false,
-                            "isOnline" to false,
-                            "availabilityStatus" to "offline",
-                            "presenceStatus" to "offline",
                             "updatedAt" to FieldValue.serverTimestamp()
                         )
                     )
@@ -3691,7 +3685,6 @@ class CaptainRepository(
 
     private var lastUploadedLocation: Location? = null
     private var lastLocationUploadTimestamp: Long = 0L
-    private var lastUploadedPresence: String? = null
     @Volatile
     private var pendingOfflineServerSync: Boolean = false
 
@@ -4021,8 +4014,8 @@ class CaptainRepository(
             return LocationUploadResult.Success
         }
 
-        val activeOrder = activeOrderFlow.firstOrNull()
-        val presenceValue = if (activeOrder != null) "on_trip" else "working"
+        // GPS owns coordinates and telemetry only. Operational presence (working/on_trip/offline)
+        // is written atomically by trusted Cloud Functions, never by the mobile client.
         val locationData = hashMapOf<String, Any>(
             "location" to GeoPoint(location.latitude, location.longitude),
             "latitude" to location.latitude,
@@ -4030,9 +4023,6 @@ class CaptainRepository(
             "accuracy" to location.accuracy.toDouble(),
             "bearing" to location.bearing.toDouble(),
             "speed" to location.speed.toDouble(),
-            "isOnline" to true,
-            "presenceStatus" to presenceValue,
-            "availabilityStatus" to presenceValue,
             "lastLocationUpdate" to FieldValue.serverTimestamp(),
             "lastLocationTimestamp" to now,
             "updatedAt" to FieldValue.serverTimestamp()
@@ -4047,8 +4037,7 @@ class CaptainRepository(
             }
             lastUploadedLocation = location
             lastLocationUploadTimestamp = now
-            lastUploadedPresence = presenceValue
-            Log.d("CaptainRepository", "Uploaded five-minute GPS location for working captain $uid")
+            Log.d("CaptainRepository", "Uploaded five-minute GPS telemetry for working captain $uid")
             LocationUploadResult.Success
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -4091,7 +4080,7 @@ class CaptainRepository(
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (e: Exception) {
-                    Log.w("CaptainRepository", "Deferred offline sync retry failed in test backend: ${e.message}")
+                    Log.w("CaptainRepository", "Deferred offline sync failed in test backend: ${e.message}")
                     false
                 }
             }
@@ -4100,31 +4089,22 @@ class CaptainRepository(
         }
 
         return withContext(Dispatchers.IO) {
-            val primaryError = try {
-                invokeShiftPresenceCallable("offline")
-                pendingOfflineServerSync = false
-                return@withContext true
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (e: Exception) {
-                e
-            }
             try {
-                withTimeout(FIRESTORE_OFFLINE_FALLBACK_TIMEOUT_MS) {
-                    firestore.collection("captains").document(uid)
-                        .update(offlineFallbackPayload)
-                        .await()
-                }
+                invokeShiftPresenceCallable("offline")
                 pendingOfflineServerSync = false
                 true
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (fallbackErr: Exception) {
-                Log.w("CaptainRepository", "Deferred offline sync retry failed: ${fallbackErr.message} (primary: ${primaryError.message})")
+            } catch (e: Exception) {
+                // Never fall back to a client write of operational presence.
+                // Keep the retry flag set and let the trusted callable reconcile offline state.
+                pendingOfflineServerSync = true
+                Log.w("CaptainRepository", "Deferred offline callable retry failed: ${e.message}")
                 false
             }
         }
     }
+
 
     suspend fun markCaptainOfflineInFirestore() {
         _serverConfirmedWorkingSession.value = null
@@ -4154,32 +4134,20 @@ class CaptainRepository(
         }
 
         withContext(NonCancellable + Dispatchers.IO) {
-            val primaryError = try {
+            try {
                 invokeShiftPresenceCallable("offline")
                 pendingOfflineServerSync = false
-                return@withContext
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (e: Exception) {
-                e
+                // Local state is already offline; server presence remains pending until
+                // the callable becomes reachable. Do not bypass its authorization checks.
+                pendingOfflineServerSync = true
+                Log.w("CaptainRepository", "Offline callable failed; deferred server reconciliation: ${e.message}")
             }
-            // Firestore rules allow only the fail-closed offline presence fallback from the client.
-            val fallbackSucceeded = try {
-                withTimeout(FIRESTORE_OFFLINE_FALLBACK_TIMEOUT_MS) {
-                    firestore.collection("captains").document(uid)
-                        .update(offlinePayload)
-                        .await()
-                }
-                true
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                false
-            }
-            pendingOfflineServerSync = !fallbackSucceeded
-            Log.w("CaptainRepository", "Server offline transition fallback used (succeeded=$fallbackSucceeded): ${primaryError.message}")
         }
     }
+
 
     /** Mirrors an admin-side status change (approval, suspension) into the local profile. */
     suspend fun applyRemoteAccountStatus(status: String) {
@@ -4332,33 +4300,20 @@ class CaptainRepository(
             }
 
             withContext(Dispatchers.IO) {
-                val callableError = try {
+                try {
                     invokeShiftPresenceCallable("offline")
                     pendingOfflineServerSync = false
-                    return@withContext
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (e: Exception) {
-                    e
+                    // Never write operational state directly from the client, even as fallback.
+                    pendingOfflineServerSync = true
+                    Log.w("CaptainRepository", "Offline callable failed; deferred server reconciliation: ${e.message}")
                 }
-                // Fail closed locally even if the callable is temporarily unreachable.
-                val fallbackSucceeded = try {
-                    withTimeout(FIRESTORE_OFFLINE_FALLBACK_TIMEOUT_MS) {
-                        firestore.collection("captains").document(uid)
-                            .update(minimalOfflinePayload)
-                            .await()
-                    }
-                    true
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    false
-                }
-                pendingOfflineServerSync = !fallbackSucceeded
-                Log.w("CaptainRepository", "Server offline transition fallback used (succeeded=$fallbackSucceeded): ${callableError.message}")
             }
         }
     }
+
 
     /** Records the captain's explicit confirmation during the 30-minute pre-shift window. */
     suspend fun setCaptainReadyStatus(ready: Boolean) {
@@ -4484,21 +4439,10 @@ class CaptainRepository(
                 captainDao.updateOnlineStatus(false)
                 orderDao.deleteAllPendingOrders()
                 context?.let { CaptainNotificationManager.stopIncomingOrderBell(it) }
-                val fallbackSucceeded = withContext(Dispatchers.IO) {
-                    try {
-                        withTimeout(FIRESTORE_OFFLINE_FALLBACK_TIMEOUT_MS) {
-                            firestore.collection("captains").document(uid)
-                                .update(minimalOfflinePayload)
-                                .await()
-                        }
-                        true
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        false
-                    }
-                }
-                pendingOfflineServerSync = !fallbackSucceeded
+                // The callable is the only authority for online/offline state.
+                // Keep retry pending instead of issuing a direct Firestore status update.
+                pendingOfflineServerSync = true
+                Log.w("CaptainRepository", "Offline callable failed while cancelling readiness; deferred server reconciliation: ${e.message}")
             } else if (isConfirmedPresenceRejection(e) || !wasLocallyOnline) {
                 _serverConfirmedWorkingSession.value = null
                 stopRealtimeOrdersListener()
@@ -4526,10 +4470,9 @@ class CaptainRepository(
 
         if (!uid.isNullOrBlank()) {
             val offlineLogoutPayload = mapOf<String, Any>(
+                // Authentication/session metadata may be updated by the client;
+                // operational presence is transitioned by updateCaptainShiftPresence above.
                 "isLoggedIn" to false,
-                "isOnline" to false,
-                "availabilityStatus" to "offline",
-                "presenceStatus" to "offline",
                 "updatedAt" to FieldValue.serverTimestamp()
             )
             if (hasTestBackendOverride) {
