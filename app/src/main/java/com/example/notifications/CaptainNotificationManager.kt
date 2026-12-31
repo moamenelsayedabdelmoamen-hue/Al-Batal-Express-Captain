@@ -67,6 +67,11 @@ object CaptainNotificationManager {
         }
     }
 
+    internal fun shouldAttachFullScreenIntent(
+        apiLevel: Int,
+        specialAccessGranted: Boolean
+    ): Boolean = apiLevel < Build.VERSION_CODES.UPSIDE_DOWN_CAKE || specialAccessGranted
+
     /**
      * Full-screen notifications are restricted on Android 14+.
      * Keep the normal high-priority notification usable when special access is absent.
@@ -75,7 +80,8 @@ object CaptainNotificationManager {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return false
-        return runCatching { manager.canUseFullScreenIntent() }.getOrDefault(false)
+        val granted = runCatching { manager.canUseFullScreenIntent() }.getOrDefault(false)
+        return shouldAttachFullScreenIntent(Build.VERSION.SDK_INT, granted)
     }
 
     fun ensureNotificationChannels(context: Context) {
